@@ -35,6 +35,7 @@ interface FormData {
   updates: string
   followUpAction: string
   followUpActionOther: string
+  hhqGsoc: string
   nokInformed: string
   itiDoo: string
   whatsapp9Doo: string
@@ -56,7 +57,6 @@ const dropdownOptions = {
   yesNoNA: [
     { label: "Yes", value: "Yes" },
     { label: "No", value: "No" },
-    { label: "N/A", value: "" }, // N/A shows in UI but stores as empty
   ],
 }
 
@@ -75,12 +75,13 @@ export default function CreateIRPage() {
     updates: "",
     followUpAction: "",
     followUpActionOther: "",
-    nokInformed: "",
-    itiDoo: "",
-    whatsapp9Doo: "",
-    call9DivDoo: "",
-    gsocVerbal: "",
-    asisReport: "",
+    hhqGsoc: "No",
+    nokInformed: "No",
+    itiDoo: "No",
+    whatsapp9Doo: "No",
+    call9DivDoo: "No",
+    gsocVerbal: "No",
+    asisReport: "No",
     reportedBy: "",
   })
 
@@ -333,7 +334,7 @@ export default function CreateIRPage() {
                 </div>
               )}
 
-              {["nokInformed","itiDoo","whatsapp9Doo","call9DivDoo","gsocVerbal","asisReport"].map(field => (
+              {["hhqGsoc","nokInformed","itiDoo","whatsapp9Doo","call9DivDoo","gsocVerbal","asisReport"].map(field => (
                 <div key={field} className="space-y-2">
                   <Label>{field.replace(/([A-Z])/g, " $1").replace(/^./, str => str.toUpperCase())}</Label>
                   <Select

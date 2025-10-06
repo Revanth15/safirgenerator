@@ -26,6 +26,7 @@ interface FormData {
   followUpAction: string
   followUpActionOther: string
   nokInformed: string
+  hhqGsoc: string
   itiDoo: string
   whatsapp9Doo: string
   call9DivDoo: string
@@ -42,6 +43,8 @@ interface IRPreviewProps {
 
 export function IRPreview({ formData, incidentNo, users }: IRPreviewProps) {
   const [copied, setCopied] = useState(false)
+
+  const displayField = (value: string) => (value === "No" ? "" : value)
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return ""
@@ -91,15 +94,14 @@ ${formData.updates || ""}
 7. Follow up Actions:
 ${followUpAction || ""}
 
-8. NOK Informed:
-${formData.nokInformed || ""}
+8. NOK Informed: ${displayField(formData.nokInformed)}
 
-9. HHQ/GSOC Informed:
-a. ITI DOO: ${formData.itiDoo || ""}
-b. Whatsapp 9 DOO: ${formData.whatsapp9Doo || ""}
-c. Call 9 DIV DOO: ${formData.call9DivDoo || ""}
-d. GSOC verbal: ${formData.gsocVerbal || ""}
-e. ASIS Report: ${formData.asisReport || ""}
+9. HHQ/GSOC Informed: ${displayField(formData.hhqGsoc)}
+a. ITI DOO: ${displayField(formData.itiDoo)}
+b. Whatsapp 9 DOO: ${displayField(formData.whatsapp9Doo)}
+c. Call 9 DIV DOO: ${displayField(formData.call9DivDoo)}
+d. GSOC verbal: ${displayField(formData.gsocVerbal)}
+e. ASIS Report: ${displayField(formData.asisReport)}
 
 10. Reported by:
 ${formData.reportedBy || ""}`

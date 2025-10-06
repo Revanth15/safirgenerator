@@ -8,7 +8,7 @@ export default function HomePage() {
       <div className="w-full max-w-2xl space-y-6">
         <div className="text-center space-y-2">
           <h1 className="text-4xl font-bold tracking-tight">IR Management System</h1>
-          <p className="text-muted-foreground">Incident Report Management with Encrypted Data</p>
+          <p className="text-muted-foreground">Incident Report Management</p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
