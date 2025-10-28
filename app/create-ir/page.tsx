@@ -59,6 +59,7 @@ export default function CreateIRPage() {
 
   const [servicemanQuery, setServicemanQuery] = useState("")
 
+  // use effect with empty [] to load data on page load
   useEffect(() => {
     fetchUsers()
     fetchLastIncidentNo()
