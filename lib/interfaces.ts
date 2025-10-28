@@ -1,0 +1,29 @@
+export interface User {
+  id: string
+  rank: string
+  nric: string
+  name: string
+  pes: string
+}
+
+export interface FormData {
+  incidentNo: number
+  unitName: string
+  type: string
+  serviceman: string
+  date?: Date
+  time: string
+  location: string
+  description: string
+  updates: string
+  followUpAction: string
+  followUpActionOther: string
+  hhqGsoc: string
+  nokInformed: string
+  itiDoo: string
+  whatsapp9Doo: string
+  call9DivDoo: string
+  gsocVerbal: string
+  asisReport: string
+  reportedBy: string
+}

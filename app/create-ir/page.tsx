@@ -15,35 +15,7 @@ import { IRPreview } from "@/components/ir-preview"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { format } from "date-fns"
-
-interface User {
-  id: string
-  rank: string
-  nric: string
-  name: string
-  pes: string
-}
-
-interface FormData {
-  unitName: string
-  type: string
-  serviceman: string
-  date?: Date
-  time: string
-  location: string
-  description: string
-  updates: string
-  followUpAction: string
-  followUpActionOther: string
-  hhqGsoc: string
-  nokInformed: string
-  itiDoo: string
-  whatsapp9Doo: string
-  call9DivDoo: string
-  gsocVerbal: string
-  asisReport: string
-  reportedBy: string
-}
+import { User,FormData } from "@/lib/interfaces"
 
 type IRPreviewFormData = Omit<FormData, "date"> & { date: string }
 
@@ -62,9 +34,9 @@ const dropdownOptions = {
 
 export default function CreateIRPage() {
   const [users, setUsers] = useState<User[]>([])
-  const [incidentNo, setIncidentNo] = useState(1)
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState<FormData>({
+    incidentNo: 2,
     unitName: "OPFOR",
     type: "",
     serviceman: "",
@@ -107,7 +79,7 @@ export default function CreateIRPage() {
     try {
       const res = await fetch("/api/incident-reports")
       const data = await res.json()
-      setIncidentNo(data.lastIncidentNo + 1)
+      updateField("incidentNo",data.lastIncidentNo + 1)
     } catch (error) {
       console.error(error)
       toast.error("Failed to fetch last incident number")
@@ -129,7 +101,7 @@ export default function CreateIRPage() {
       }
 
       const report = {
-        incidentNo: `${incidentNo} from ${formData.unitName} on ${formData.date ? format(formData.date, "yyyyMMdd") : ""}`,
+        incidentNo: `${formData.incidentNo} from ${formData.unitName} on ${formData.date ? format(formData.date, "yyyyMMdd") : ""}`,
         type: formData.type,
         serviceman: selectedUser,
         datetime: {
@@ -191,6 +163,11 @@ export default function CreateIRPage() {
               <CardDescription>Complete all required fields</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+
+              <div className="space-y-2">
+                <Label>Incident No</Label>
+                <Input value={formData.incidentNo} type="number" min={1} onChange={(e) => updateField("incidentNo", parseInt(e.target.value))} />
+              </div>
 
               {/* Unit Name */}
               <div className="space-y-2">
@@ -376,7 +353,7 @@ export default function CreateIRPage() {
                 ...formData,
                 date: formData.date ? format(formData.date, "yyyy-MM-dd") : "",
             } as IRPreviewFormData}
-            incidentNo={incidentNo}
+            incidentNo={formData.incidentNo}
             users={users}
             />
           </div>
