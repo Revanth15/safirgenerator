@@ -91,7 +91,7 @@ ${formData.description || ""}
 6. Updates:
 ${formData.updates || ""}
 
-7. Follow up Action:
+7. Follow up Actions:
 ${followUpAction || ""}
 
 8. NOK Informed: ${displayField(formData.nokInformed)}

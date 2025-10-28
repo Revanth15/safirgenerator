@@ -72,7 +72,7 @@ export function encrypt(text: string): string {
     throw new Error(`Failed to encrypt: ${error instanceof Error ? error.message : "Unknown error"}`)
   }
 }
-
+// comment
 export function decrypt(text: string): string {
   try {
     const parts = text.split(":")
