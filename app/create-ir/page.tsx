@@ -75,13 +75,13 @@ export default function CreateIRPage() {
     updates: "",
     followUpAction: "",
     followUpActionOther: "",
-    hhqGsoc: "No",
-    nokInformed: "No",
-    itiDoo: "No",
-    whatsapp9Doo: "No",
-    call9DivDoo: "No",
-    gsocVerbal: "No",
-    asisReport: "No",
+    hhqGsoc: "",
+    nokInformed: "",
+    itiDoo: "",
+    whatsapp9Doo: "",
+    call9DivDoo: "",
+    gsocVerbal: "",
+    asisReport: "",
     reportedBy: "",
   })
 
@@ -267,6 +267,7 @@ export default function CreateIRPage() {
                 </Popover>
               </div>
 
+
               {/* Time Picker */}
               <div className="space-y-2">
                 <Label>Time of Incident</Label>
@@ -276,6 +277,27 @@ export default function CreateIRPage() {
                   onChange={(e) => updateField("time", e.target.value)}
                 />
               </div>
+
+              {/* Date Picker */}
+              <div className="space-y-2">
+                <Label>Date of Report</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="w-full text-left">
+                      {formData.date ? format(formData.date, "yyyy-MM-dd") : "Select date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                        mode="single"
+                        selected={formData.date}
+                        onSelect={(date) => updateField("date", date ?? undefined)}
+                        className="rounded-md"
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
 
               {/* Location */}
               <div className="space-y-2">
