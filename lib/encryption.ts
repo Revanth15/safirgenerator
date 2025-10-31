@@ -3,11 +3,6 @@ import crypto from "crypto"
 const ALGORITHM = "aes-256-cbc"
 const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || ""
 
-console.log("[v0] Encryption module loading...")
-console.log("[v0] ENCRYPTION_KEY exists:", !!process.env.ENCRYPTION_KEY)
-console.log("[v0] ENCRYPTION_KEY length:", ENCRYPTION_KEY.length)
-console.log("[v0] ENCRYPTION_KEY first 10 chars:", ENCRYPTION_KEY.substring(0, 10))
-
 function isValidHex(str: string): boolean {
   return /^[0-9a-fA-F]+$/.test(str)
 }
@@ -34,25 +29,18 @@ if (!ENCRYPTION_KEY) {
 }
 
 if (ENCRYPTION_KEY.length !== 64) {
-  console.error(`[v0] ENCRYPTION_KEY must be 64 characters, got ${ENCRYPTION_KEY.length}`)
-  console.error(`[v0] Current value: "${ENCRYPTION_KEY}"`)
   throw new Error(
     `ENCRYPTION_KEY must be a 64-character hex string (32 bytes). Current length: ${ENCRYPTION_KEY.length}`,
   )
 }
 
 if (!isValidHex(ENCRYPTION_KEY)) {
-  console.error("[v0] ENCRYPTION_KEY contains invalid characters (must be hexadecimal)")
-  console.error(`[v0] Current value: "${ENCRYPTION_KEY}"`)
   throw new Error("ENCRYPTION_KEY must contain only hexadecimal characters (0-9, a-f, A-F)")
 }
-
-console.log("[v0] Encryption key validated successfully")
 
 let encryptionKeyBuffer: Buffer
 try {
   encryptionKeyBuffer = Buffer.from(ENCRYPTION_KEY, "hex")
-  console.log("[v0] Encryption key buffer created successfully")
 } catch (error) {
   console.error("[v0] Failed to create encryption key buffer:", error)
   throw new Error(`Failed to parse ENCRYPTION_KEY as hex: ${error instanceof Error ? error.message : "Unknown error"}`)
@@ -72,7 +60,7 @@ export function encrypt(text: string): string {
     throw new Error(`Failed to encrypt: ${error instanceof Error ? error.message : "Unknown error"}`)
   }
 }
-// comment
+
 export function decrypt(text: string): string {
   try {
     const parts = text.split(":")
@@ -96,4 +84,14 @@ export function decrypt(text: string): string {
 
 export function generateEncryptionKey(): string {
   return crypto.randomBytes(32).toString("hex")
+}
+
+
+const HASH_ALGORITHM = "sha256";
+const HASH_KEY = Buffer.from(ENCRYPTION_KEY, "hex");
+
+export function hashNRIC(nric: string): string {
+  const hmac = crypto.createHmac(HASH_ALGORITHM, HASH_KEY);
+  hmac.update(nric.trim().toUpperCase());     
+  return hmac.digest("hex");               
 }
