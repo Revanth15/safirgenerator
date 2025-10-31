@@ -2,8 +2,7 @@ import { NextResponse } from "next/server"
 import { db } from "@/lib/firebase"
 import { collection, getDocs, setDoc, doc } from "firebase/firestore"
 import { encrypt, decrypt, hashValue } from "@/lib/encryption"
-
-const ALL_UNITS = "ALL"
+import { ALL_UNITS, AVAILABLE_UNITS } from "@/lib/units"
 
 export async function POST(request: Request) {
   try {
@@ -37,7 +36,6 @@ export async function POST(request: Request) {
         const nricHash = hashValue(nric)
         const unitPath = unit.trim()
 
-        // ✅ Save under /users/{unit}/members/{nricHash}
         await setDoc(doc(db, "users", unitPath, "members", nricHash), encrypted)
         successCount++
         console.log(`[v1] Added ${name} to ${unitPath}`)
@@ -64,7 +62,7 @@ export async function GET(request: Request) {
     let users: any[] = []
 
     if (!unit || unit === ALL_UNITS) {
-      const unitNames = ["ITI", "BMTC SCH 2", "BMTC SCH 3"]
+      const unitNames = AVAILABLE_UNITS
       for (const unitName of unitNames) {
         const unitUsers = await fetchUsersInUnit(unitName)
         users.push(...unitUsers)
@@ -82,7 +80,6 @@ export async function GET(request: Request) {
 
 async function fetchUsersInUnit(unitName: string) {
   try {
-    // ✅ Consistent with POST: /users/{unit}/members
     const unitCollection = collection(db, "users", unitName, "members")
     const snapshot = await getDocs(unitCollection)
 
