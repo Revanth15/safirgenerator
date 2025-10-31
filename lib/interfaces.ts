@@ -4,6 +4,7 @@ export interface User {
   nric: string
   name: string
   pes: string
+  unit: string
 }
 
 export interface FormData {

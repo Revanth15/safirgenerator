@@ -1,0 +1,4 @@
+export const ALL_UNITS = "ALL";
+
+export const AVAILABLE_UNITS = ["ITI", "BMTC SCH 2", "BMTC SCH 3"];
+export const AVAILABLE_UNITS_WITH_ALL = [ALL_UNITS, ...AVAILABLE_UNITS];

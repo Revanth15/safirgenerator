@@ -11,7 +11,7 @@ export default function HomePage() {
           <p className="text-muted-foreground">Incident Report Management</p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid lg:grid-cols-3 gap-4">
           <Card>
             <CardHeader>
               <CardTitle>Ingest Users</CardTitle>
@@ -32,6 +32,18 @@ export default function HomePage() {
             <CardContent>
               <Link href="/create-ir">
                 <Button className="w-full">Go to IR Creation</Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Manage Users</CardTitle>
+              <CardDescription>View, edit, and delete users</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link href="/manage-users">
+                <Button className="w-full">Go to User Management</Button>
               </Link>
             </CardContent>
           </Card>
