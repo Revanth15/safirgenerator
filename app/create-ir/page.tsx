@@ -41,6 +41,7 @@ import { User, FormData } from "@/lib/interfaces";
 import { useAuth } from "@/lib/AuthContext";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type IRPreviewFormData = Omit<FormData, "date"> & { date: string };
 
@@ -426,24 +427,49 @@ export default function CreateIRPage() {
                 </div>
               )}
 
-              {["hhqGsoc","nokInformed","itiDoo","whatsapp9Doo","call9DivDoo","gsocVerbal","asisReport"].map(field => (
-                <div key={field} className="space-y-2">
-                  <Label>{field.replace(/([A-Z])/g, " $1").replace(/^./, str => str.toUpperCase())}</Label>
-                  <Select
-                    value={String(formData[field as keyof FormData] ?? "")}
-                    onValueChange={(v) => updateField(field as keyof FormData, v)}
-                    >   
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {dropdownOptions.yesNoNA.map(opt => (
-                        <SelectItem key={opt.label} value={opt.value}>{opt.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[
+                  "hhqGsoc",
+                  "nokInformed",
+                  "itiDoo",
+                  "whatsapp9Doo",
+                  "call9DivDoo",
+                  "gsocVerbal",
+                  "asisReport",
+                ].map((field) => {
+                  const value = formData[field as keyof FormData] ?? "";
+
+                  return (
+                    <div
+                      key={field}
+                      className="flex items-center justify-between rounded-lg border bg-card p-4 shadow-sm"
+                    >
+                      <Label className="font-medium">
+                        {field.replace(/([A-Z])/g, " $1").replace(/^./, s => s.toUpperCase())}
+                      <Label className="... after:ml-0.5 after:text-red-500 after:content-['*']"></Label>
+                      </Label>
+                      <div className="flex gap-4">
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id={`${field}-yes`}
+                            checked={value === "yes"}
+                            onCheckedChange={(c: boolean) => updateField(field as keyof FormData, c ? "yes" : "")}
+                          />
+                          <Label htmlFor={`${field}-yes`} className="cursor-pointer">Yes</Label>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id={`${field}-no`}
+                            checked={value === "no"}
+                            onCheckedChange={(c: boolean) => updateField(field as keyof FormData, c ? "no" : "")}
+                          />
+                          <Label htmlFor={`${field}-no`} className="cursor-pointer">No</Label>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
               {/* Reported By */}
               <div className="space-y-2">
