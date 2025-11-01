@@ -35,8 +35,15 @@ export default function RegisterPage() {
 
       toast.success("Registered! Please request access next.");
       router.push("/request-access");
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      console.error(err)
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === "string"
+          ? err
+          : "Unable to register"
+      toast.error(message)
     } finally {
       setLoading(false);
     }

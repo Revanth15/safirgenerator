@@ -1,115 +1,106 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { Suspense, useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import { useSearchParams } from "next/navigation"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+} from "@/components/ui/card"
+import { Textarea } from "@/components/ui/textarea"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { toast } from "sonner";
-import { AVAILABLE_UNITS } from "@/lib/units";
+} from "@/components/ui/select"
+import Link from "next/link"
+import { ArrowLeft } from "lucide-react"
+import { toast } from "sonner"
+import { AVAILABLE_UNITS } from "@/lib/units"
 
-export default function IngestUsersPage() {
-  const searchParams = useSearchParams();
-  const injectedUnit = searchParams.get("unit");
-  const [input, setInput] = useState("");
-  const [unit, setUnit] = useState("");
-  const [loading, setLoading] = useState(false);
+function IngestUsersPageInner() {
+  const searchParams = useSearchParams()
+  const injectedUnit = searchParams.get("unit")
+  const [input, setInput] = useState("")
+  const [unit, setUnit] = useState("")
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     if (injectedUnit && !unit) {
-      setUnit(injectedUnit);
+      setUnit(injectedUnit)
     }
-  }, [injectedUnit, unit]);
+  }, [injectedUnit, unit])
 
   const handleSubmit = async () => {
     if (!input.trim()) {
-      toast.error("Please enter user data");
-      return;
+      toast.error("Please enter user data")
+      return
     }
 
     if (!unit) {
-      toast.error("Please select a unit");
-      return;
+      toast.error("Please select a unit")
+      return
     }
 
-    setLoading(true);
+    setLoading(true)
 
     try {
-      const lines = input.trim().split("\n");
-      const users = [];
+      const lines = input.trim().split("\n")
+      const users = []
 
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-
-        const parts = line.split(",").map((p) => p.trim());
-
+      for (const line of lines) {
+        const parts = line.split(",").map((p) => p.trim())
         if (parts.length === 4) {
-          const user = {
+          users.push({
             rank: parts[0],
             nric: parts[1],
             name: parts[2],
             pes: parts[3],
             unit,
-          };
-          users.push(user);
-        } else {
-          console.warn("Invalid line format:", line);
+          })
         }
       }
 
       if (users.length === 0) {
-        toast.error("No valid users found. Format: RANK, NRIC, NAME, PES");
-        setLoading(false);
-        return;
+        toast.error("No valid users found. Format: RANK, NRIC, NAME, PES")
+        return
       }
 
       const response = await fetch("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ users }),
-      });
+      })
 
-      const data = await response.json();
+      const data = await response.json()
 
       if (response.ok) {
-        toast.success(`Successfully added ${data.count} user(s) to ${unit}`);
-        setInput("");
-        setUnit(""); // Reset unit selection
+        toast.success(`Successfully added ${data.count} user(s) to ${unit}`)
+        setInput("")
+        setUnit("")
       } else {
-        let errorMessage = data.error || "Failed to add users";
+        let errorMessage = data.error || "Failed to add users"
         if (errorMessage.includes("ENCRYPTION_KEY")) {
           errorMessage =
-            "Encryption key not configured. Please add the ENCRYPTION_KEY environment variable (64-character hex string).";
+            "Encryption key not configured. Please add the ENCRYPTION_KEY environment variable (64-character hex string)."
         }
-        throw new Error(errorMessage);
+        throw new Error(errorMessage)
       }
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
           : "Failed to add users. Please try again."
-      );
+      )
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
     <div className="min-h-screen bg-muted/30 p-4 md:p-8">
@@ -186,5 +177,13 @@ export default function IngestUsersPage() {
         </Card>
       </div>
     </div>
-  );
+  )
+}
+
+export default function IngestUsersPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center">Loading...</div>}>
+      <IngestUsersPageInner />
+    </Suspense>
+  )
 }

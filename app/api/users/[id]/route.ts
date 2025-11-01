@@ -1,10 +1,13 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import { doc, deleteDoc, setDoc } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { encrypt, hashValue } from "@/lib/encryption"
 
-export async function PUT(request: Request, { params }: { params: { id: string } }) {
-  const { id } = params
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params
   const body = await request.json()
   const { rank, nric, name, pes, unit } = body
 
@@ -30,9 +33,7 @@ export async function PUT(request: Request, { params }: { params: { id: string }
 
     if (id !== newNricHash) {
       console.log(`[v1] NRIC changed — moving from ${id} → ${newNricHash}`)
-
       await setDoc(newDocRef, encrypted)
-
       await deleteDoc(oldDocRef)
     } else {
       await setDoc(newDocRef, encrypted, { merge: true })
@@ -45,9 +46,11 @@ export async function PUT(request: Request, { params }: { params: { id: string }
   }
 }
 
-
-export async function DELETE(request: Request, { params }: { params: { id: string } }) {
-  const { id } = params
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params
   const { searchParams } = new URL(request.url)
   const unit = searchParams.get("unit")
 

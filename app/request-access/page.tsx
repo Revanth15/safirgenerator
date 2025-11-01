@@ -58,8 +58,15 @@ export default function RequestAccessPage() {
 
       toast.success("Access request submitted");
       await refreshComds();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to submit request");
+    } catch (err) {
+      console.error(err)
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === "string"
+          ? err
+          : "Failed to submit request!"
+      toast.error(message)
     } finally {
       setLoading(false);
     }

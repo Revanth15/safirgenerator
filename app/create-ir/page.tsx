@@ -20,18 +20,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-} from "@/components/ui/command";
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { toast } from "sonner";
 import { IRPreview } from "@/components/ir-preview";
 import Link from "next/link";
@@ -39,8 +31,8 @@ import { ArrowLeft } from "lucide-react";
 import { format } from "date-fns";
 import { User, FormData } from "@/lib/interfaces";
 import { useAuth } from "@/lib/AuthContext";
-import { collection, getDocs, query, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { ServicemanCombobox } from "@/components/select-serviceman-combobox";
+import { Calendar } from "@/components/ui/calendar";
 
 type IRPreviewFormData = Omit<FormData, "date"> & { date: string };
 
@@ -263,46 +255,13 @@ export default function CreateIRPage() {
               </div>
 
               {/* Serviceman Combobox */}
-              <div className="space-y-2">
-                <Label>Serviceman Involved</Label>
-                <Command>
-                  <CommandInput
-                    placeholder="Search by rank, NRIC, name or PES..."
-                    value={servicemanQuery}
-                    onValueChange={setServicemanQuery}
-                  />
-                  <CommandEmpty>No serviceman found.</CommandEmpty>
-                  <CommandGroup>
-                    {users
-                      .filter(
-                        (u) =>
-                          u.name
-                            .toLowerCase()
-                            .includes(servicemanQuery.toLowerCase()) ||
-                          u.rank
-                            .toLowerCase()
-                            .includes(servicemanQuery.toLowerCase()) ||
-                          u.nric
-                            .toLowerCase()
-                            .includes(servicemanQuery.toLowerCase()) ||
-                          u.pes
-                            .toLowerCase()
-                            .includes(servicemanQuery.toLowerCase())
-                      )
-                      .map((user) => (
-                        <CommandItem
-                          key={user.id}
-                          onSelect={() => {
-                            updateField("serviceman", user.id);
-                            setServicemanQuery(`${user.rank} ${user.name}`);
-                          }}
-                        >
-                          {user.nric}, {user.rank} {user.name}, {user.pes}
-                        </CommandItem>
-                      ))}
-                  </CommandGroup>
-                </Command>
-              </div>
+              <ServicemanCombobox
+                users={users}
+                value={formData.serviceman} 
+                onChange={(id) => {
+                  updateField("serviceman", id)
+                }}
+              />
 
               {/* Date Picker */}
               <div className="space-y-2">
@@ -315,7 +274,7 @@ export default function CreateIRPage() {
                         : "Select date"}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
+                  <PopoverContent className="w-auto overflow-hidden p-0">
                     <Calendar
                       mode="single"
                       selected={formData.date}
