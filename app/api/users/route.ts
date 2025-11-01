@@ -3,6 +3,7 @@ import { db } from "@/lib/firebase"
 import { collection, getDocs, setDoc, doc } from "firebase/firestore"
 import { encrypt, decrypt, hashValue } from "@/lib/encryption"
 import { ALL_UNITS, AVAILABLE_UNITS } from "@/lib/units"
+import { User } from "@/lib/interfaces"
 
 export async function POST(request: Request) {
   try {
@@ -59,7 +60,7 @@ export async function GET(request: Request) {
   const unit = searchParams.get("unit")
 
   try {
-    let users: any[] = []
+    let users: User[] = []
 
     if (!unit || unit === ALL_UNITS) {
       const unitNames = AVAILABLE_UNITS

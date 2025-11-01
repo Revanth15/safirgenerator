@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/AuthContext";
+import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
   title: "SAF IR Generator",
-  description: "Create to help you!",
+  description: "Created to help you!",
 };
 
 export default function RootLayout({
@@ -15,6 +16,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <Toaster />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

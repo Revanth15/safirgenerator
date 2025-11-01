@@ -59,8 +59,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       } else {
         setComds(null);
       }
-    } catch (err: any) {
-      toast.error(err.message || "Failed to fetch user info");
+    } catch (err) {
+      console.error(err)
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === "string"
+          ? err
+          : "Failed to fetch user info"
+      toast.error(message)
     }
   };
 
@@ -88,8 +95,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(null);
       setComds(null);
       toast.success("Logged out successfully");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to sign out");
+    } catch (err) {
+      console.error(err)
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === "string"
+          ? err
+          : "Failed to sign out"
+      toast.error(message)
     }
   };
 

@@ -36,9 +36,15 @@ export default function AdminDashboardPage() {
         approvedAt: d.data().approvedAt?.toDate?.(),
       }));
       setUsers(data);
-    } catch (err: any) {
-      console.error(err);
-      toast.error(err.message || "Failed to fetch users");
+    } catch (err) {
+      console.error(err)
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === "string"
+          ? err
+          : "Failed to fetch users"
+      toast.error(message)
     }
   };
 

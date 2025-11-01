@@ -34,8 +34,15 @@ export default function LoginPage() {
       await signInWithEmailAndPassword(auth, email, password);
       toast.success("Logged in successfully");
       router.push("/");
-    } catch (err: any) {
-      toast.error(err.message || "Login failed");
+    } catch (err) {
+      console.error(err)
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === "string"
+          ? err
+          : "Login Failed"
+      toast.error(message)
     } finally {
       setLoading(false);
     }
@@ -71,7 +78,7 @@ export default function LoginPage() {
         </Button>
 
         <p className="text-sm text-center text-muted-foreground">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link href="/register" className="text-blue-500 hover:underline">
             Register
           </Link>
