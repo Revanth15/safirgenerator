@@ -4,6 +4,7 @@ export interface User {
   nric: string
   name: string
   pes: string
+  unit: string
 }
 
 export interface FormData {
@@ -26,4 +27,15 @@ export interface FormData {
   gsocVerbal: string
   asisReport: string
   reportedBy: string
+}
+
+export interface Comds {
+  id: string; 
+  name: string;
+  email: string;
+  units: string[];
+  role: "comd" | "admin"
+  status: "pending" | "approved" | "rejected" | "new";
+  requestedAt?: Date;
+  approvedAt?: Date;
 }

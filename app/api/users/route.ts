@@ -1,89 +1,101 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/firebase"
-import { collection, addDoc, getDocs, setDoc, doc } from "firebase/firestore"
-import { encrypt, decrypt, hashNRIC } from "@/lib/encryption"
+import { collection, getDocs, setDoc, doc } from "firebase/firestore"
+import { encrypt, decrypt, hashValue } from "@/lib/encryption"
+import { ALL_UNITS, AVAILABLE_UNITS } from "@/lib/units"
 
 export async function POST(request: Request) {
   try {
-    console.log("[v0] ========== POST /api/users ==========")
-
+    console.log("[v1] POST /api/users")
     const { users } = await request.json()
-    console.log("[v0] Number of users to add:", users.length)
 
     if (!Array.isArray(users) || users.length === 0) {
       return NextResponse.json({ error: "Invalid users data" }, { status: 400 })
     }
 
-    const usersCollection = collection(db, "users")
     let successCount = 0
 
     for (const user of users) {
-      if (!user.rank || !user.nric || !user.name || !user.pes) {
-        console.error("[v0] Invalid user data:", user)
+      const { rank, nric, name, pes, unit } = user
+
+      if (!rank || !nric || !name || !pes || !unit) {
+        console.warn("[v1] Skipping invalid user:", user)
         continue
       }
 
       try {
         const encrypted = {
-          rank: encrypt(user.rank),
-          nric: encrypt(user.nric), 
-          name: encrypt(user.name),
-          pes:  encrypt(user.pes),
+          rank: encrypt(rank),
+          nric: encrypt(nric),
+          name: encrypt(name),
+          pes: encrypt(pes),
+          unit: encrypt(unit),
           createdAt: new Date(),
-        };
+        }
 
-        const nricHash = hashNRIC(user.nric);
+        const nricHash = hashValue(nric)
+        const unitPath = unit.trim()
 
-        await setDoc(doc(db, "users", nricHash), encrypted);
+        await setDoc(doc(db, "users", unitPath, "members", nricHash), encrypted)
         successCount++
-        console.log("[v0] Successfully added user to Firestore:", user.name)
+        console.log(`[v1] Added ${name} to ${unitPath}`)
       } catch (error) {
-        console.error("[v0] ❌ Error adding user:", user.name)
-        console.error("[v0] Error details:", error)
-        console.error("[v0] Error message:", error instanceof Error ? error.message : "Unknown error")
-        console.error("[v0] Error stack:", error instanceof Error ? error.stack : "No stack trace")
-
-        return NextResponse.json(
-          {
-            error: error instanceof Error ? error.message : "Failed to add user",
-            details: error instanceof Error ? error.stack : undefined,
-          },
-          { status: 500 },
-        )
+        console.error(`[v1] Failed to add ${name}:`, error)
       }
     }
 
-    console.log("[v0] ✅ Successfully added", successCount, "users")
     return NextResponse.json({ success: true, count: successCount })
   } catch (error) {
-    console.error("[v0] ❌ Error in POST /api/users:", error)
-    console.error("[v0] Error message:", error instanceof Error ? error.message : "Unknown error")
-    console.error("[v0] Error stack:", error instanceof Error ? error.stack : "No stack trace")
-
-    const errorMessage = error instanceof Error ? error.message : "Failed to add users"
-    return NextResponse.json({ error: errorMessage }, { status: 500 })
+    console.error("[v1] POST error:", error)
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Failed to add users" },
+      { status: 500 }
+    )
   }
 }
 
-export async function GET() {
-  try {
-    const usersCollection = collection(db, "users")
-    const snapshot = await getDocs(usersCollection)
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const unit = searchParams.get("unit")
 
-    const users = snapshot.docs.map((doc) => {
-      const data = doc.data()
-      return {
-        id: doc.id,
-        rank: decrypt(data.rank),
-        nric: decrypt(data.nric),
-        name: decrypt(data.name),
-        pes: decrypt(data.pes),
+  try {
+    let users: any[] = []
+
+    if (!unit || unit === ALL_UNITS) {
+      const unitNames = AVAILABLE_UNITS
+      for (const unitName of unitNames) {
+        const unitUsers = await fetchUsersInUnit(unitName)
+        users.push(...unitUsers)
       }
-    })
+    } else {
+      users = await fetchUsersInUnit(unit.trim())
+    }
 
     return NextResponse.json({ users })
   } catch (error) {
-    console.error("Error fetching users:", error)
+    console.error("GET users error:", error)
     return NextResponse.json({ error: "Failed to fetch users" }, { status: 500 })
+  }
+}
+
+async function fetchUsersInUnit(unitName: string) {
+  try {
+    const unitCollection = collection(db, "users", unitName, "members")
+    const snapshot = await getDocs(unitCollection)
+
+    return snapshot.docs.map((doc) => {
+      const d = doc.data()
+      return {
+        id: doc.id,
+        rank: decrypt(d.rank),
+        nric: decrypt(d.nric),
+        name: decrypt(d.name),
+        pes: decrypt(d.pes),
+        unit: decrypt(d.unit),
+      }
+    })
+  } catch (error) {
+    console.warn(`Failed to fetch from unit ${unitName}:`, error)
+    return []
   }
 }

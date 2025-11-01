@@ -90,7 +90,7 @@ export function generateEncryptionKey(): string {
 const HASH_ALGORITHM = "sha256";
 const HASH_KEY = Buffer.from(ENCRYPTION_KEY, "hex");
 
-export function hashNRIC(nric: string): string {
+export function hashValue(nric: string): string {
   const hmac = crypto.createHmac(HASH_ALGORITHM, HASH_KEY);
   hmac.update(nric.trim().toUpperCase());     
   return hmac.digest("hex");               
