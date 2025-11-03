@@ -5,14 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Copy, Check } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
-
-interface User {
-  id: string
-  rank: string
-  nric: string
-  name: string
-  pes: string
-}
+import { User } from "@/lib/interfaces"
 
 interface FormData {
   unitName: string
