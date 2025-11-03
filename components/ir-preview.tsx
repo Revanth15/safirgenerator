@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Copy, Check } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { FormData } from "@/types/form-data"
 
 interface User {
   id: string
@@ -14,46 +15,23 @@ interface User {
   pes: string
 }
 
-interface FormData {
-  unitName: string
-  type: string
-  serviceman: string
-  date: string
-  time: string
-  location: string
-  description: string
-  updates: string
-  followUpAction: string
-  followUpActionOther: string
-  nokInformed: string
-  hhqGsoc: string
-  itiDoo: string
-  whatsapp9Doo: string
-  call9DivDoo: string
-  gsocVerbal: string
-  asisReport: string
-  reportedBy: string
-}
-
 interface IRPreviewProps {
   formData: FormData
-  incidentNo: number
   users: User[]
 }
 
-export function IRPreview({ formData, incidentNo, users }: IRPreviewProps) {
+export default function IRPreview({ formData, users }: IRPreviewProps) {
   const [copied, setCopied] = useState(false)
 
   const displayField = (value: string) => (value === "No" ? "" : value)
 
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return ""
-    const date = new Date(dateStr)
-    const day = String(date.getDate()).padStart(2, "0")
-    const month = String(date.getMonth() + 1).padStart(2, "0")
-    const year = String(date.getFullYear()).slice(-2)
-    return `${day}${month}${year}`
-  }
+  const formatDateObj = (date: Date | undefined) => {
+    if (!date) return "";
+    const d = String(date.getDate()).padStart(2, "0");
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const y = String(date.getFullYear()).slice(-2);
+    return `${d}${m}${y}`;
+  };
 
   const formatTime = (timeStr: string) => {
     if (!timeStr) return ""
@@ -63,13 +41,15 @@ export function IRPreview({ formData, incidentNo, users }: IRPreviewProps) {
   const selectedUser = users.find((u) => u.id === formData.serviceman)
 
   const generateFormattedText = () => {
-    const incidentNoText = `Incident No. ${incidentNo} from ${formData.unitName} on ${formatDate(formData.date)}`
+    const incidentNoText = `Incident No. ${formData.incidentNo} from ${formData.unitName} on ${formatDateObj(formData.dateOfReport)}`
 
     const serviceman = selectedUser
       ? `${selectedUser.nric}, ${selectedUser.rank} ${selectedUser.name}, ${selectedUser.pes}`
       : ""
 
     const followUpAction = formData.followUpAction === "Other" ? formData.followUpActionOther : formData.followUpAction
+
+const incidentDate = formatDateObj(formData.dateOfIncident);
 
     return `*${incidentNoText}*
 
@@ -80,7 +60,7 @@ ${formData.type || ""}
 ${serviceman}
 
 3. Date & Time of Incident:
-${formatDate(formData.date)} / ${formatTime(formData.time)}
+${formatDateObj(formData.dateOfIncident)} / ${formatTime(formData.time)}
 
 4. Location of Incident:
 ${formData.location || ""}
