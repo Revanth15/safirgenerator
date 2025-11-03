@@ -12,7 +12,8 @@ export interface FormData {
   unitName: string
   type: string
   serviceman: string
-  date?: Date
+  dateOfIncident: Date | undefined;
+  dateOfReport: Date | undefined;
   time: string
   location: string
   description: string

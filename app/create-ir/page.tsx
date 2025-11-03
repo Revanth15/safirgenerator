@@ -25,15 +25,17 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { toast } from "sonner";
-import { IRPreview } from "@/components/ir-preview";
+import  IRPreview  from "@/components/ir-preview";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { format } from "date-fns";
-import { User, FormData } from "@/lib/interfaces";
+import { User, } from "@/lib/interfaces";
+import { FormData } from "@/types/form-data";
 import { useAuth } from "@/lib/AuthContext";
 import { ServicemanCombobox } from "@/components/select-serviceman-combobox";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Clock } from "lucide-react";
 
 type IRPreviewFormData = Omit<FormData, "date"> & { date: string };
 
@@ -52,7 +54,7 @@ const dropdownOptions = {
 
 export default function CreateIRPage() {
   const { comds } = useAuth();
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState<FormData>({
@@ -60,7 +62,8 @@ export default function CreateIRPage() {
     unitName: "OPFOR",
     type: "",
     serviceman: "",
-    date: undefined,
+    dateOfReport: undefined,
+    dateOfIncident: undefined,
     time: "",
     location: "",
     description: "",
@@ -142,12 +145,12 @@ export default function CreateIRPage() {
 
       const report = {
         incidentNo: `${formData.incidentNo} from ${formData.unitName} on ${
-          formData.date ? format(formData.date, "yyyyMMdd") : ""
+          formData.dateOfReport ? format(formData.dateOfReport, "yyyyMMdd") : ""
         }`,
         type: formData.type,
         serviceman: selectedUser,
         datetime: {
-          date: formData.date,
+          date: formData.dateOfIncident,
           time: formData.time,
         },
         location: formData.location,
@@ -226,6 +229,38 @@ export default function CreateIRPage() {
                 />
               </div>
 
+
+  {/* Date Of Report */}
+<div className="grid grid-cols-1 md:grid-cols-1 ">
+  </div>
+<div className="grid grid-cols-1">
+  <div className="space-y-2">
+    <Label>Date of Report</Label>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          className="w-full justify-start text-left font-normal"
+        >
+          {formData.dateOfReport ? (
+            format(formData.dateOfReport, "dd-MM-yyyy")
+          ) : (
+            <span className="text-muted-foreground">Select date</span>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start">
+        <Calendar
+          mode="single"
+          selected={formData.dateOfReport}
+          onSelect={(d) => updateField("dateOfReport", d)}
+          className="rounded-md border"
+        />
+      </PopoverContent>
+    </Popover>
+  </div>
+</div>
+
               {/* Unit Name */}
               <div className="space-y-2">
                 <Label>Unit Name</Label>
@@ -264,62 +299,49 @@ export default function CreateIRPage() {
                 }}
               />
 
-              {/* Date Picker */}
-              <div className="space-y-2">
-                <Label>Date of Incident</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full text-left">
-                      {formData.date
-                        ? format(formData.date, "yyyy-MM-dd")
-                        : "Select date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto overflow-hidden p-0">
-                    <Calendar
-                      mode="single"
-                      selected={formData.date}
-                      onSelect={(date) =>
-                        updateField("date", date ?? undefined)
-                      }
-                      className="rounded-md"
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
 
-              {/* Time Picker */}
-              <div className="space-y-2">
-                <Label>Time of Incident</Label>
-                <Input
-                  type="time"
-                  value={formData.time}
-                  onChange={(e) => updateField("time", e.target.value)}
-                />
-              </div>
-              {/* Date Picker */}
-              <div className="space-y-2">
-                <Label>Date of Report</Label>
-                <Label className="... after:ml-0.5 after:text-red-500 after:content-['*']"></Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full text-left">
-                      {formData.date ? format(formData.date, "yyyy-MM-dd") : "Select date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={formData.date}
-                      onSelect={(date) =>
-                        updateField("date", date ?? undefined)
-                      }
-                      className="rounded-md"
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div> 
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  {/* Date Of Incident */}
 
+  <div className="space-y-2">
+    <Label>Date of Incident</Label>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          className="w-full justify-start text-left font-normal"
+        >
+          {formData.dateOfIncident ? (
+            format(formData.dateOfIncident, "dd-MM-yyyy")
+          ) : (
+            <span className="text-muted-foreground">Select date</span>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start">
+        <Calendar
+          mode="single"
+          selected={formData.dateOfIncident}
+          onSelect={(d) => updateField("dateOfIncident", d)}
+          className="rounded-md border"
+        />
+      </PopoverContent>
+    </Popover>
+  </div>
+
+  {/* Time Picker */}
+  <div className="space-y-2">
+    <Label>Time of Incident</Label>
+    <Input
+      type="time"
+      value={formData.time}
+      onChange={(e) => updateField("time", e.target.value)}
+      className="w-full"
+    />
+  </div>
+</div>
+
+  
 
               {/* Location */}
               <div className="space-y-2">
@@ -456,12 +478,11 @@ export default function CreateIRPage() {
               formData={
                 {
                   ...formData,
-                  date: formData.date
-                    ? format(formData.date, "yyyy-MM-dd")
+                  date: formData.dateOfReport
+                    ? format(formData.dateOfReport, "yyyy-MM-dd")
                     : "",
                 } as IRPreviewFormData
               }
-              incidentNo={formData.incidentNo}
               users={users}
             />
           </div>
