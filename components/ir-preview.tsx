@@ -23,7 +23,7 @@ interface IRPreviewProps {
 export default function IRPreview({ formData, users }: IRPreviewProps) {
   const [copied, setCopied] = useState(false)
 
-  const displayField = (value: string) => (value === "No" ? "" : value)
+  const displayField = (value: string) => (value === "yes" ? "Yes" : "")
 
   const formatDateObj = (date: Date | undefined) => {
     if (!date) return "";
