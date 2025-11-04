@@ -17,17 +17,21 @@ import { FormData } from "@/types/form-data"
 
 interface ListRequest {
     unitId: string;                   
-    filters?: Partial<Record<keyof FormData, any>>; 
+    filters?: Partial<Record<keyof FormData, string>>; 
     page?: number;
     pageSize?: number;
     sortBy?: keyof FormData | "createdAt";
     sortOrder?: "asc" | "desc";
   }
+
+  type FirestoreFilterValue = string | number | boolean | Date | null | undefined;
+
+  type Filters = Partial<Record<keyof FormData, FirestoreFilterValue>>;
   
   function applyFilters(
     base: Query<FormData>,
-    filters: Partial<Record<keyof FormData, any>>
-  ): { q: Query<FormData>; entries: [string, any][] } {
+    filters: Filters
+  ): { q: Query<FormData>; entries: [string, FirestoreFilterValue][] } {
     let q: Query<FormData> = base;
   
     const entries = Object.entries(filters).filter(
