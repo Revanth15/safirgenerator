@@ -6,14 +6,7 @@ import { Copy, Check } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { FormData } from "@/types/form-data"
-
-interface User {
-  id: string
-  rank: string
-  nric: string
-  name: string
-  pes: string
-}
+import { User } from "@/lib/interfaces"
 
 interface IRPreviewProps {
   formData: FormData
