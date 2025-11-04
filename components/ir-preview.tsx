@@ -77,7 +77,14 @@ d. GSOC verbal: ${displayField(formData.gsocVerbal)}
 e. ASIS Report: ${displayField(formData.asisReport)}
 
 10. Reported by:
-${formData.reportedBy || ""}`
+${formData.reportedBy
+  ? formData.reportedBy
+      .split(/,\s*/)
+      .filter(Boolean)
+      .join('\n')
+  : ''
+}
+`;
   }
 
   const handleCopy = async () => {

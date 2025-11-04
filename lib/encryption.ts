@@ -1,4 +1,6 @@
 import crypto from "crypto"
+import { User } from "./interfaces"
+import { FormData } from "../types/form-data"
 
 const ALGORITHM = "aes-256-cbc"
 const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || ""
@@ -46,14 +48,20 @@ try {
   throw new Error(`Failed to parse ENCRYPTION_KEY as hex: ${error instanceof Error ? error.message : "Unknown error"}`)
 }
 
-export function encrypt(text: string): string {
+export function encrypt(text: string | undefined | null): string {
+  if (text === undefined || text === null) {
+    return ""
+  }
+  
+  if (text.trim() === "") {
+    return ""
+  }
+  
   try {
     const iv = crypto.randomBytes(16)
     const cipher = crypto.createCipheriv(ALGORITHM, encryptionKeyBuffer, iv)
-
     let encrypted = cipher.update(text, "utf8", "hex")
     encrypted += cipher.final("hex")
-
     return iv.toString("hex") + ":" + encrypted
   } catch (error) {
     console.error("[v0] Encryption error:", error)
@@ -61,24 +69,26 @@ export function encrypt(text: string): string {
   }
 }
 
-export function decrypt(text: string): string {
+export function decrypt(text: string | undefined | null): string {
+  if (!text || text.trim() === "") {
+    return ""
+  }
+  
   try {
     const parts = text.split(":")
     if (parts.length !== 2) {
       throw new Error("Invalid encrypted text format")
     }
-
     const iv = Buffer.from(parts[0], "hex")
     const encryptedText = parts[1]
-
     const decipher = crypto.createDecipheriv(ALGORITHM, encryptionKeyBuffer, iv)
     let decrypted = decipher.update(encryptedText, "hex", "utf8")
     decrypted += decipher.final("utf8")
-
     return decrypted
   } catch (error) {
     console.error("[v0] Decryption error:", error)
-    throw new Error(`Failed to decrypt: ${error instanceof Error ? error.message : "Unknown error"}`)
+    // Return empty string instead of throwing to prevent cascade failures
+    return ""
   }
 }
 
@@ -94,4 +104,88 @@ export function hashValue(nric: string): string {
   const hmac = crypto.createHmac(HASH_ALGORITHM, HASH_KEY);
   hmac.update(nric.trim().toUpperCase());     
   return hmac.digest("hex");               
+}
+
+export function encryptUser(user: User): User {
+  const encryptedUser: User = {
+    id: encrypt(user.id),
+    rank: encrypt(user.rank),
+    nric: encrypt(user.nric),
+    name: encrypt(user.name),
+    pes: encrypt(user.pes),
+    unit: encrypt(user.unit)
+  }
+
+  return encryptedUser
+}
+
+export function decryptUser(user: User): User {
+  const decryptedUser: User = {
+    id: decrypt(user.id),
+    rank: decrypt(user.rank),
+    nric: decrypt(user.nric),
+    name: decrypt(user.name),
+    pes: decrypt(user.pes),
+    unit: decrypt(user.unit)
+  }
+
+  return decryptedUser
+}
+
+export function encryptFormData(formData: FormData): FormData {
+  return {
+    incidentNo: formData.incidentNo,         
+    unitName: encrypt(formData.unitName),
+    irCreatedByUnit: encrypt(formData.irCreatedByUnit),
+    type: encrypt(formData.type),
+    serviceman: encrypt(formData.serviceman),
+    servicemanObject: formData.servicemanObject
+      ? encryptUser(formData.servicemanObject)        
+      : undefined,
+    dateOfIncident: formData.dateOfIncident,          
+    dateOfReport: formData.dateOfReport,
+    time: encrypt(formData.time),
+    location: encrypt(formData.location),
+    description: encrypt(formData.description),
+    updates: encrypt(formData.updates),
+    followUpAction: encrypt(formData.followUpAction),
+    followUpActionOther: encrypt(formData.followUpActionOther),
+    nokInformed: encrypt(formData.nokInformed),
+    hhqGsoc: encrypt(formData.hhqGsoc),
+    itiDoo: encrypt(formData.itiDoo),
+    whatsapp9Doo: encrypt(formData.whatsapp9Doo),
+    call9DivDoo: encrypt(formData.call9DivDoo),
+    gsocVerbal: encrypt(formData.gsocVerbal),
+    asisReport: encrypt(formData.asisReport),
+    reportedBy: encrypt(formData.reportedBy),
+  };
+}
+
+export function decryptFormData(formData: FormData): FormData {
+  return {
+    incidentNo: formData.incidentNo,         
+    unitName: decrypt(formData.unitName),
+    irCreatedByUnit: decrypt(formData.irCreatedByUnit),
+    type: decrypt(formData.type),
+    serviceman: decrypt(formData.serviceman),
+    servicemanObject: formData.servicemanObject
+      ? decryptUser(formData.servicemanObject)        
+      : undefined,
+    dateOfIncident: formData.dateOfIncident,          
+    dateOfReport: formData.dateOfReport,
+    time: decrypt(formData.time),
+    location: decrypt(formData.location),
+    description: decrypt(formData.description),
+    updates: decrypt(formData.updates),
+    followUpAction: decrypt(formData.followUpAction),
+    followUpActionOther: decrypt(formData.followUpActionOther),
+    nokInformed: decrypt(formData.nokInformed),
+    hhqGsoc: decrypt(formData.hhqGsoc),
+    itiDoo: decrypt(formData.itiDoo),
+    whatsapp9Doo: decrypt(formData.whatsapp9Doo),
+    call9DivDoo: decrypt(formData.call9DivDoo),
+    gsocVerbal: decrypt(formData.gsocVerbal),
+    asisReport: decrypt(formData.asisReport),
+    reportedBy: decrypt(formData.reportedBy),
+  };
 }

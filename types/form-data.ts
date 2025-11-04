@@ -1,8 +1,12 @@
+import { User } from "@/lib/interfaces";
+
 export interface FormData {
   incidentNo: number
   unitName: string;
+  irCreatedByUnit: string;
   type: string;
   serviceman: string;  
+  servicemanObject?: User;
   dateOfIncident: Date | undefined;
   dateOfReport: Date | undefined;
   time: string;
@@ -19,4 +23,5 @@ export interface FormData {
   gsocVerbal: string;
   asisReport: string;
   reportedBy: string;
+  createdAt?: Date | undefined
 }
