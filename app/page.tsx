@@ -1,3 +1,4 @@
+// app/page.tsx
 "use client";
 
 import Link from "next/link";
@@ -10,33 +11,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useRequireApprovedComd } from "@/hooks/useRequireApprovedComd";
-import { useAuth } from "@/lib/AuthContext";
 
 export default function HomePage() {
-  const { user, signOut, loading } = useAuth();
   useRequireApprovedComd();
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-muted/30 p-4">
-      {/* Header */}
-      <div className="w-full max-w-2xl space-y-6 text-center">
-        <div className="flex justify-between items-center">
-          <div className="space-y-2">
-            <h1 className="text-4xl font-bold tracking-tight">
-              IR Management System
-            </h1>
-            <p className="text-muted-foreground">Incident Report Management</p>
-          </div>
-          {!loading && user && (
-            <Button onClick={signOut} variant="destructive">
-              Sign Out
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Cards */}
-      <div className="w-full max-w-2xl mt-8 grid lg:grid-cols-3 gap-4">
+    <div className="flex flex-col items-center py-12">
+      <div className="w-full max-w-2xl grid lg:grid-cols-3 gap-6">
         <Card>
           <CardHeader>
             <CardTitle>Ingest Users</CardTitle>
