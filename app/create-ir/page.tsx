@@ -27,15 +27,16 @@ import {
 import { toast } from "sonner";
 import  IRPreview  from "@/components/ir-preview";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
-import { User, } from "@/lib/interfaces";
+import { User } from "@/lib/interfaces";
 import { FormData } from "@/types/form-data";
 import { useAuth } from "@/lib/AuthContext";
 import { ServicemanCombobox } from "@/components/select-serviceman-combobox";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Clock } from "lucide-react";
+import { AVAILABLE_UNITS } from "@/lib/units";
 
 type IRPreviewFormData = Omit<FormData, "date"> & { date: string };
 
@@ -54,16 +55,17 @@ const dropdownOptions = {
 
 export default function CreateIRPage() {
   const { comds } = useAuth();
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState<FormData>({
-    incidentNo: 2,
-    unitName: "OPFOR",
+    incidentNo: 1,
+    unitName: "",
+    irCreatedByUnit: "",
     type: "",
     serviceman: "",
-    dateOfReport: undefined,
-    dateOfIncident: undefined,
+    dateOfReport: new Date(),
+    dateOfIncident: new Date(),
     time: "",
     location: "",
     description: "",
@@ -143,32 +145,33 @@ export default function CreateIRPage() {
         return;
       }
 
-      const report = {
-        incidentNo: `${formData.incidentNo} from ${formData.unitName} on ${
-          formData.dateOfReport ? format(formData.dateOfReport, "yyyyMMdd") : ""
-        }`,
-        type: formData.type,
-        serviceman: selectedUser,
-        datetime: {
-          date: formData.dateOfIncident,
-          time: formData.time,
-        },
-        location: formData.location,
-        description: formData.description,
-        updates: formData.updates,
-        followUpAction:
-          formData.followUpAction === "Other"
-            ? formData.followUpActionOther
-            : formData.followUpAction,
-        nokInformed: formData.nokInformed,
-        hhqGsoc: {
-          itiDoo: formData.itiDoo,
-          whatsapp9Doo: formData.whatsapp9Doo,
-          call9DivDoo: formData.call9DivDoo,
-          gsocVerbal: formData.gsocVerbal,
-          asisReport: formData.asisReport,
-        },
-        reportedBy: formData.reportedBy,
+      const optionalFields = [
+        "followUpActionOther",
+        "nokInformed",
+        "hhqGsoc",
+        "itiDoo",
+        "whatsapp9Doo",
+        "call9DivDoo",
+        "gsocVerbal",
+        "asisReport",
+      ];
+  
+      for (const key in formData) {
+        const value = formData[key as keyof FormData];
+  
+        if (!optionalFields.includes(key) && (value === "" || value === undefined || value === null)) {
+          toast.error(`Field "${key}" is required`);
+          setLoading(false);
+          return;
+        }
+      }
+
+
+      const report: FormData = {
+        ...formData,
+        serviceman: selectedUser.id,
+        servicemanObject: selectedUser,
+        unitName: selectedUser.unit,
       };
 
       const response = await fetch("/api/incident-reports", {
@@ -208,6 +211,25 @@ export default function CreateIRPage() {
               Fill in the details and preview the formatted report
             </p>
           </div>
+
+          <div className="space-y-2">
+            <Label>Creating IR Under?</Label>
+            <Select
+              value={formData.irCreatedByUnit}
+              onValueChange={(v) => updateField("irCreatedByUnit", v)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select Your Unit" />
+              </SelectTrigger>
+              <SelectContent>
+                {AVAILABLE_UNITS.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
@@ -217,49 +239,44 @@ export default function CreateIRPage() {
               <CardDescription>Complete all required fields</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Incident No */}
               <div className="space-y-2">
                 <Label>Incident No</Label>
                 <Input
                   value={formData.incidentNo}
                   type="number"
                   min={1}
-                  onChange={(e) =>
-                    updateField("incidentNo", parseInt(e.target.value))
-                  }
+                  onChange={(e) => updateField("incidentNo", parseInt(e.target.value))}
                 />
               </div>
 
-
-  {/* Date Of Report */}
-<div className="grid grid-cols-1 md:grid-cols-1 ">
-  </div>
-<div className="grid grid-cols-1">
-  <div className="space-y-2">
-    <Label>Date of Report</Label>
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className="w-full justify-start text-left font-normal"
-        >
-          {formData.dateOfReport ? (
-            format(formData.dateOfReport, "dd-MM-yyyy")
-          ) : (
-            <span className="text-muted-foreground">Select date</span>
-          )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
-          selected={formData.dateOfReport}
-          onSelect={(d) => updateField("dateOfReport", d)}
-          className="rounded-md border"
-        />
-      </PopoverContent>
-    </Popover>
-  </div>
-</div>
+              {/* Date of Report */}
+              <div className="space-y-2">
+                <Label>Date of Report</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                    >
+                      {formData.dateOfReport ? (
+                        format(formData.dateOfReport, "dd-MM-yyyy")
+                      ) : (
+                        <span className="text-muted-foreground">Select date</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={formData.dateOfReport}
+                      onSelect={(d) => updateField("dateOfReport", d)}
+                      className="rounded-md border"
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
 
               {/* Unit Name */}
               <div className="space-y-2">
@@ -269,80 +286,92 @@ export default function CreateIRPage() {
                   onChange={(e) => updateField("unitName", e.target.value)}
                 />
               </div>
+            </div>
 
               {/* Type of Incident */}
               <div className="space-y-2">
                 <Label>Type of Incident</Label>
-                <Select
-                  value={formData.type}
-                  onValueChange={(value) => updateField("type", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {dropdownOptions.typeOfIncident.map((opt) => (
-                      <SelectItem key={opt} value={opt}>
-                        {opt}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <div className="relative">
+                      <Input
+                        type="text"
+                        value={formData.type}
+                        onChange={(e) => updateField("type", e.target.value)}
+                        placeholder="Select or type incident type"
+                        className="pr-10"
+                      />
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                    </div>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                    <div className="max-h-[200px] overflow-auto">
+                      {dropdownOptions.typeOfIncident.map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => updateField("type", opt)}
+                          className="w-full px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
 
               {/* Serviceman Combobox */}
               <ServicemanCombobox
                 users={users}
-                value={formData.serviceman} 
+                value={formData.serviceman}
                 onChange={(id) => {
-                  updateField("serviceman", id)
+                  updateField("serviceman", id);
                 }}
               />
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Date Of Incident */}
 
-<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-  {/* Date Of Incident */}
+                <div className="space-y-2">
+                  <Label>Date of Incident</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        {formData.dateOfIncident ? (
+                          format(formData.dateOfIncident, "dd-MM-yyyy")
+                        ) : (
+                          <span className="text-muted-foreground">
+                            Select date
+                          </span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={formData.dateOfIncident}
+                        onSelect={(d) => updateField("dateOfIncident", d)}
+                        className="rounded-md border"
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
 
-  <div className="space-y-2">
-    <Label>Date of Incident</Label>
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className="w-full justify-start text-left font-normal"
-        >
-          {formData.dateOfIncident ? (
-            format(formData.dateOfIncident, "dd-MM-yyyy")
-          ) : (
-            <span className="text-muted-foreground">Select date</span>
-          )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
-          selected={formData.dateOfIncident}
-          onSelect={(d) => updateField("dateOfIncident", d)}
-          className="rounded-md border"
-        />
-      </PopoverContent>
-    </Popover>
-  </div>
-
-  {/* Time Picker */}
-  <div className="space-y-2">
-    <Label>Time of Incident</Label>
-    <Input
-      type="time"
-      value={formData.time}
-      onChange={(e) => updateField("time", e.target.value)}
-      className="w-full"
-    />
-  </div>
-</div>
-
-  
-
+                {/* Time Picker */}
+                <div className="space-y-2">
+                  <Label>Time of Incident</Label>
+                  <Input
+                    type="time"
+                    value={formData.time}
+                    onChange={(e) => updateField("time", e.target.value)}
+                    className="w-full"
+                  />
+                </div>
+              </div>
               {/* Location */}
               <div className="space-y-2">
                 <Label>Location of Incident</Label>
@@ -381,7 +410,10 @@ export default function CreateIRPage() {
               {/* Follow-up Actions */}
               <div className="space-y-2">
                 <Label>Follow-up Actions</Label>
-                <Select value={formData.followUpAction} onValueChange={(v) => updateField("followUpAction", v)}>
+                <Select
+                  value={formData.followUpAction}
+                  onValueChange={(v) => updateField("followUpAction", v)}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Select action" />
                   </SelectTrigger>
@@ -407,7 +439,7 @@ export default function CreateIRPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 {[
                   "nokInformed",
                   "hhqGsoc",
@@ -426,14 +458,19 @@ export default function CreateIRPage() {
                       className="flex items-center justify-between rounded-lg border bg-card p-4 shadow-sm"
                     >
                       <Label className="font-medium flex items-center gap-2">
-                        {field.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase())}
+                        {field
+                          .replace(/([A-Z])/g, " $1")
+                          .replace(/^./, (s) => s.toUpperCase())}
                         <span className="text-red-500">*</span>
                       </Label>
 
                       <Checkbox
                         checked={isChecked}
                         onCheckedChange={(checked: boolean) => {
-                          updateField(field as keyof FormData, checked ? "yes" : "");
+                          updateField(
+                            field as keyof FormData,
+                            checked ? "yes" : ""
+                          );
                         }}
                       />
                     </div>
@@ -441,18 +478,25 @@ export default function CreateIRPage() {
                 })}
               </div>
 
-
               {/* Reported By */}
               <div className="space-y-2">
-                <Label>Reported By</Label>
-                <Label className="... after:ml-0.5 after:text-red-500 after:content-['*']"></Label>
-                <Textarea
-                  value={formData.reportedBy}
-                  onChange={(e) => updateField("reportedBy", e.target.value)}
-                  rows={3}
-                  placeholder="2LT REVANTH RAVI&#10;PC, OPFOR.&#10;HP NO: 94577317"
-                />
-              </div>
+                  <Label>
+                    Reported By
+                    <span className="ml-0.5 text-red-500">*</span>
+                  </Label>
+
+                  <Textarea
+                    value={formData.reportedBy}
+                    onChange={(e) => updateField("reportedBy", e.target.value)}
+                    rows={3}
+                    placeholder="2LT John, PC, 91234567"
+                    className="font-mono text-sm leading-relaxed resize-none"
+                    style={{
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                    }}
+                  />
+                </div>
 
               <Button
                 onClick={handleSubmit}
