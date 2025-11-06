@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/AuthContext";
 import ClientLayout from "@/components/clientlayout";
 
+
 export const metadata: Metadata = {
   title: "SAF IR Generator",
   description: "Created to help you!",

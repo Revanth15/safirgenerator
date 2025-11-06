@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useRequireApprovedComd } from "@/hooks/useRequireApprovedComd";
+import Navbar from "@/components/Navbar"
 
 export default function HomePage() {
   useRequireApprovedComd();

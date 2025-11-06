@@ -3,7 +3,7 @@
 
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
-import { Navbar } from "@/components/ui/navbar";
+import Navbar from "@/components/Navbar"
 import { Toaster } from "sonner";
 
 const publicRoutes = ["/login", "/register", "/unauthorized"];
