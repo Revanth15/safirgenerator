@@ -27,60 +27,137 @@ export default function Navbar() {
 
   return (
     <header className="border-b bg-background">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
+      <div className="flex h-16 items-center justify between w-full px-4 md:px-6">
         <Link href="/" className="flex items-center font-bold text-xl">
           SAFIRGENERATOR
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6">
-          <NavigationMenu>
-            <NavigationMenuList>
-              <NavigationMenuItem>
-                <Link href="/ingest-users" legacyBehavior passHref>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                    Ingest Users
-                  </NavigationMenuLink>
-                </Link>
-              </NavigationMenuItem>
+        <nav className="hidden md:flex flex-1 justify-center">
+  <NavigationMenu>
+    <NavigationMenuList>
+      {/* Users Dropdown */}
+      <NavigationMenuItem>
+        <NavigationMenuTrigger>Users</NavigationMenuTrigger>
+        <NavigationMenuContent>
+          <ul className="grid w-[180px] gap-3 p-4">
+            <ListItem href="/ingest-users" title="Ingest Users">
+              Upload servicemen data in bulk
+            </ListItem>
+            <ListItem href="/manage-users" title="Manage Users">
+              View, edit, and delete users
+            </ListItem>
+          </ul>
+        </NavigationMenuContent>
+      </NavigationMenuItem>
 
-              <NavigationMenuItem>
-                <NavigationMenuTrigger>Reports</NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <ul className="grid w-[220px] gap-3 p-4">
-                    <ListItem href="/create-ir" title="Create IR">
-                      Generate a new incident report
-                    </ListItem>
-                    <ListItem href="/manage-ir" title="Manage IR">
-                      View, edit, and delete existing IRs
-                    </ListItem>
-                  </ul>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
+      {/* Reports Dropdown */}
+      <NavigationMenuItem>
+        <NavigationMenuTrigger>Reports</NavigationMenuTrigger>
+        <NavigationMenuContent>
+          <ul className="grid w-[220px] gap-3 p-4">
+            <ListItem href="/create-ir" title="Create IR">
+              Generate a new incident report
+            </ListItem>
+            <ListItem href="/manage-ir" title="Manage IR">
+              View, edit, and delete existing IRs
+            </ListItem>
+          </ul>
+        </NavigationMenuContent>
+      </NavigationMenuItem>
+    </NavigationMenuList>
+  </NavigationMenu>
+</nav>
 
-              <NavigationMenuItem>
-                <Link href="/manage-users" legacyBehavior passHref>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                    Manage Users
-                  </NavigationMenuLink>
-                </Link>
-              </NavigationMenuItem>
-            </NavigationMenuList>
-          </NavigationMenu>
+             <div className="ml-auto">
+         {!loading && user ? (
+           <DropdownMenu>
+             <DropdownMenuTrigger asChild>
+               <Button variant="ghost" size="sm" className="hidden md:flex items-center gap-2">
+                 <span className="font-medium">
+                   Welcome, {user.displayName || user.email?.split('@')[0] || 'User'}
+                 </span>
+                 <svg
+                   xmlns="http://www.w3.org/2000/svg"
+                   className="h-4 w-4"
+                   fill="none"
+                   viewBox="0 0 24 24"
+                   stroke="currentColor"
+                 >
+                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                 </svg>
+               </Button>
+             </DropdownMenuTrigger>
+             <DropdownMenuContent align="end" className="w-48">
+               <DropdownMenuItem asChild>
+                 <Link href="/account" className="flex items-center gap-2">
+                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                   </svg>
+                   View My Account
+                 </Link>
+               </DropdownMenuItem>
+               <DropdownMenuItem asChild>
+                 <Link href="/status" className="flex items-center gap-2">
+                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                   </svg>
+                   View Status
+                 </Link>
+               </DropdownMenuItem>
+               <DropdownMenuItem
+                 className="text-destructive"
+                 onSelect={(e) => {
+                   e.preventDefault()
+                   signOut()
+                 }}
+               >
+                 <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                 </svg>
+                 Sign Out
+               </DropdownMenuItem>
+             </DropdownMenuContent>
+           </DropdownMenu>
+         ) : (
+           <Button asChild size="sm">
+             <Link href="/login">Sign In</Link>
+           </Button>
+         )}
 
-          {!loading && user && (
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={signOut}
-              className="hidden md:inline-flex"
-            >
-              Sign Out
-            </Button>
-          )}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          {!loading && user ? (
+         {/* Mobile Menu */}
+         {user && !loading && (
+           <DropdownMenu>
+             <DropdownMenuTrigger asChild className="md:hidden">
+               <Button variant="ghost" size="icon">
+                 <Menu className="h-5 w-5" />
+               </Button>
+             </DropdownMenuTrigger>
+             <DropdownMenuContent align="end" className="w-48">
+               <DropdownMenuItem asChild>
+                 <Link href="/ingest-users">Ingest Users</Link>
+               </DropdownMenuItem>
+               <DropdownMenuItem asChild>
+                 <Link href="/create-ir">Create IR</Link>
+               </DropdownMenuItem>
+               <DropdownMenuItem asChild>
+                 <Link href="/manage-ir">Manage IR</Link>
+               </DropdownMenuItem>
+               <DropdownMenuItem asChild>
+                 <Link href="/manage-users">Manage Users</Link>
+               </DropdownMenuItem>
+               <DropdownMenuItem
+                 className="text-destructive"
+                 onSelect={(e) => {
+                   e.preventDefault()
+                   signOut()
+                 }}
+               >
+                 Sign Out
+               </DropdownMenuItem>
+             </DropdownMenuContent>
+           </DropdownMenu>
+         )}
+       </div>  {/* ←←←← THIS IS THE MISSING CLOSING TAG */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild className="md:hidden">
                 <Button variant="ghost" size="icon">
@@ -108,16 +185,14 @@ export default function Navbar() {
                   }}
                 >
                   Sign Out
+            
+
                 </DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Button asChild>
-              <Link href="/login">Sign In</Link>
-            </Button>
-          )}
+            </DropdownMenu> 
+           
+      
         </div>
-      </div>
     </header>
   )
 }
@@ -142,5 +217,3 @@ const ListItem = React.forwardRef<
   </li>
 ))
 ListItem.displayName = "ListItem"
-
-
