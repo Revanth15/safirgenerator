@@ -19,9 +19,13 @@ import { toast } from "sonner";
 interface ComdsData {
   units: string[];
   role: "comd" | "admin";
-  status: "pending" | "approved" | "rejected" | "new";
+  status: "pending" | "approved" | "rejected" | "new" | "none";
   requestedAt?: Date;
-}
+  displayName?: string;   // ← ADD
+  rank?: string;          // ← ADD
+  phone?: string;         // ← ADD
+  unit?: string;          // ← ADD
+} 
 
 interface AuthContextType {
   user: User | null;
@@ -86,8 +90,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const refreshComds = async () => {
-    if (user) await fetchComds(user.uid);
-  };
+  if (!user) {
+    setComds(null)
+    return
+  }
+  try {
+    const ref = doc(db, "comds", user.uid)
+    const snap = await getDoc(ref)
+    if (snap.exists()) {
+      const data = snap.data()
+      setComds({
+        units: data.units || [],
+        role: data.role || "comd",
+        status: data.status || "none",
+        displayName: data.displayName || "",
+        rank: data.rank || "",
+        phone: data.phone || "",
+        unit: data.unit || "",
+        requestedAt: data.requestedAt?.toDate?.() || undefined,
+      })
+    } else {
+      setComds(null)
+    }
+  } catch (err) {
+    console.error("Failed to refresh comds:", err)
+    toast.error("Failed to refresh profile.")
+  }
+}
 
   const signOut = async () => {
     try {

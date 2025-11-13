@@ -23,7 +23,37 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 export default function Navbar() {
-  const { user, signOut, loading } = useAuth()
+  const { user, signOut, loading, comds} = useAuth()
+  const getStatusBadge = (status?: string | null) => {
+  if (!status) return null
+
+  const lower = status.toLowerCase()
+  const colour =
+    lower === "approved"
+      ? "text-green-600 bg-green-100"
+      : lower === "pending"
+      ? "text-amber-600 bg-amber-100"
+      : lower === "denied"
+      ? "text-red-600 bg-red-100"
+      : "text-muted-foreground"
+
+  const label =
+    lower === "approved"
+      ? "Approved"
+      : lower === "pending"
+      ? "Pending"
+      : lower === "denied"
+      ? "Denied"
+      : status
+
+  return (
+    <span
+      className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${colour}`}
+    >
+      {label}
+    </span>
+  )
+}
 
   return (
     <header className="border-b bg-background">
@@ -73,23 +103,37 @@ export default function Navbar() {
            <DropdownMenu>
              <DropdownMenuTrigger asChild>
                <Button variant="ghost" size="sm" className="hidden md:flex items-center gap-2">
-                 <span className="font-medium">
-                   Welcome, {user.displayName || user.email?.split('@')[0] || 'User'}
-                 </span>
-                 <svg
-                   xmlns="http://www.w3.org/2000/svg"
-                   className="h-4 w-4"
-                   fill="none"
-                   viewBox="0 0 24 24"
-                   stroke="currentColor"
-                 >
-                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                 </svg>
-               </Button>
+  <span className="font-medium">
+    Welcome, {user?.displayName || user?.email?.split("@")[0] || "User"}
+  </span>
+
+  {/* SHOW STATUS */}
+  {comds?.status && (comds.status as any) !== "none" && (
+    <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${
+      comds.status === "approved" ? "text-green-600 bg-green-100" :
+      comds.status === "pending" ? "text-amber-600 bg-amber-100" :
+      comds.status === "rejected" ? "text-red-600 bg-red-100" :
+      comds.status === "new" ? "text-blue-600 bg-blue-100" :
+      "text-muted-foreground"
+    }`}>
+      {comds.status.charAt(0).toUpperCase() + comds.status.slice(1)}
+    </span>
+  )}
+
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    className="h-4 w-4"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+  </svg>
+</Button>
              </DropdownMenuTrigger>
              <DropdownMenuContent align="end" className="w-48">
                <DropdownMenuItem asChild>
-                 <Link href="/account" className="flex items-center gap-2">
+                 <Link href="/view-my-account" className="flex items-center gap-2">
                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                    </svg>
@@ -97,13 +141,14 @@ export default function Navbar() {
                  </Link>
                </DropdownMenuItem>
                <DropdownMenuItem asChild>
-                 <Link href="/status" className="flex items-center gap-2">
-                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                   </svg>
-                   View Status
-                 </Link>
-               </DropdownMenuItem>
+  <Link href="/status" className="flex items-center gap-2">
+    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+    </svg>
+    View Status
+  </Link>
+</DropdownMenuItem>
+            
                <DropdownMenuItem
                  className="text-destructive"
                  onSelect={(e) => {
@@ -217,3 +262,41 @@ const ListItem = React.forwardRef<
   </li>
 ))
 ListItem.displayName = "ListItem"
+
+// ——— PUT THIS AT THE VERY BOTTOM OF Navbar.tsx (after ListItem) ———
+function StatusBadge({ user }: { user: any }) {
+  // PRINT EVERYTHING
+  console.log("USER OBJECT (full):", user)
+
+  // Try common places
+  const raw =
+    (user as any).customClaims?.status ??
+    (user as any).status ??
+    user?.status ??
+    user?.profile?.status ??
+    null
+
+  console.log("[StatusBadge] raw →", raw)
+
+  if (!raw) {
+    return <span className="ml-2 text-xs text-red-600 font-bold">NO STATUS</span>
+  }
+
+  const status = String(raw).toLowerCase().trim()
+  const config = {
+    approved: { label: "Approved", color: "text-green-600 bg-green-100" },
+    pending:  { label: "Pending",  color: "text-amber-600 bg-amber-100" },
+    denied:   { label: "Denied",   color: "text-red-600 bg-red-100" },
+  } as const
+
+  const { label, color } = config[status as keyof typeof config] ?? {
+    label: raw,
+    color: "text-muted-foreground",
+  }
+
+  return (
+    <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${color}`}>
+      {label}
+    </span>
+  )
+}

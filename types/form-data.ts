@@ -1,6 +1,7 @@
 import { User } from "@/lib/interfaces";
 
 export interface FormData {
+  id?: string;
   incidentNo: number
   unitName: string;
   irCreatedByUnit: string;
