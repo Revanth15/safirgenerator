@@ -21,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Comds } from "@/lib/interfaces"
 
 export default function Navbar() {
   const { user, signOut, loading, comds} = useAuth()
@@ -85,7 +86,7 @@ export default function Navbar() {
         <NavigationMenuTrigger>Reports</NavigationMenuTrigger>
         <NavigationMenuContent>
           <ul className="grid w-[220px] gap-3 p-4">
-            <ListItem href="/create-ir" title="Create IR">
+            <ListItem href="/incident-report" title="Create IR">
               Generate a new incident report
             </ListItem>
             <ListItem href="/manage-ir" title="Manage IR">
@@ -108,7 +109,7 @@ export default function Navbar() {
   </span>
 
   {/* SHOW STATUS */}
-  {comds?.status && (comds.status as any) !== "none" && (
+  {comds?.status && (comds.status as string) !== "none" && (
     <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${
       comds.status === "approved" ? "text-green-600 bg-green-100" :
       comds.status === "pending" ? "text-amber-600 bg-amber-100" :
@@ -182,7 +183,7 @@ export default function Navbar() {
                  <Link href="/ingest-users">Ingest Users</Link>
                </DropdownMenuItem>
                <DropdownMenuItem asChild>
-                 <Link href="/create-ir">Create IR</Link>
+                 <Link href="/incident-report">Create IR</Link>
                </DropdownMenuItem>
                <DropdownMenuItem asChild>
                  <Link href="/manage-ir">Manage IR</Link>
@@ -214,7 +215,7 @@ export default function Navbar() {
                   <Link href="/ingest-users">Ingest Users</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/create-ir">Create IR</Link>
+                  <Link href="/incident-report">Create IR</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/manage-ir">Manage IR</Link>
@@ -264,16 +265,14 @@ const ListItem = React.forwardRef<
 ListItem.displayName = "ListItem"
 
 // ——— PUT THIS AT THE VERY BOTTOM OF Navbar.tsx (after ListItem) ———
-function StatusBadge({ user }: { user: any }) {
+function StatusBadge({ user }: { user: Comds }) {
   // PRINT EVERYTHING
   console.log("USER OBJECT (full):", user)
 
   // Try common places
   const raw =
-    (user as any).customClaims?.status ??
-    (user as any).status ??
-    user?.status ??
-    user?.profile?.status ??
+    (user as Comds).status ??
+    user?.status 
     null
 
   console.log("[StatusBadge] raw →", raw)

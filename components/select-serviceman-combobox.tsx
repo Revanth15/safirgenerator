@@ -36,13 +36,13 @@ export function ServicemanCombobox({
 
   const selectedServiceman = users.find((u) => u.id === value)
 
-  const filteredUsers = users.filter(
-    (u) =>
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.rank.toLowerCase().includes(search.toLowerCase()) ||
-      u.nric.toLowerCase().includes(search.toLowerCase()) ||
-      u.pes.toLowerCase().includes(search.toLowerCase())
-  )
+  const filteredUsers = users.filter((u) => {
+    const searchableText = `${u.name} ${u.rank} ${u.nric} ${u.pes}`.toLowerCase();
+    
+    const searchWords = search.toLowerCase().trim().split(/\s+/);
+    
+    return searchWords.every((word) => searchableText.includes(word));
+  });
 
   return (
     <div className="space-y-2">
@@ -67,7 +67,7 @@ export function ServicemanCombobox({
         </PopoverTrigger>
 
         <PopoverContent className="w-[400px] p-0">
-          <Command>
+          <Command shouldFilter={false}>
             <CommandInput
               placeholder="Search by rank, NRIC, name or PES..."
               value={search}

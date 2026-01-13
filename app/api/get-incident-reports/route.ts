@@ -101,8 +101,8 @@ interface ListRequest {
         const encrypted = doc.data();              
         const decrypted = decryptFormData(encrypted); 
         return {
-          id: doc.id,
-          ...decrypted
+          ...decrypted,
+          id: doc.id
         };
       });
   

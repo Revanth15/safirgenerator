@@ -1,6 +1,6 @@
 import crypto from "crypto"
 import { User } from "./interfaces"
-import { FormData } from "../types/form-data"
+import { EditLog, FormData } from "../types/form-data"
 
 const ALGORITHM = "aes-256-cbc"
 const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || ""
@@ -133,17 +133,16 @@ export function decryptUser(user: User): User {
 }
 
 export function encryptFormData(formData: FormData): FormData {
-  return {
-    incidentNo: formData.incidentNo,         
+  const encrypted: FormData = {
+    // ---- identifiers / numbers ----
+    id: formData.id,
+    incidentNo: formData.incidentNo,
+
+    // ---- encrypted strings ----
     unitName: encrypt(formData.unitName),
     irCreatedByUnit: encrypt(formData.irCreatedByUnit),
     type: encrypt(formData.type),
     serviceman: encrypt(formData.serviceman),
-    servicemanObject: formData.servicemanObject
-      ? encryptUser(formData.servicemanObject)        
-      : undefined,
-    dateOfIncident: formData.dateOfIncident,          
-    dateOfReport: formData.dateOfReport,
     time: encrypt(formData.time),
     location: encrypt(formData.location),
     description: encrypt(formData.description),
@@ -156,23 +155,65 @@ export function encryptFormData(formData: FormData): FormData {
     whatsapp9Doo: encrypt(formData.whatsapp9Doo),
     call9DivDoo: encrypt(formData.call9DivDoo),
     gsocVerbal: encrypt(formData.gsocVerbal),
-    asisReport: encrypt(formData.asisReport),
+    esisReport: encrypt(formData.esisReport),
     reportedBy: encrypt(formData.reportedBy),
+
+    // ---- optional object ----
+    servicemanObject: formData.servicemanObject
+      ? encryptUser(formData.servicemanObject)
+      : undefined,
+
+    // ---- dates ----
+    dateOfIncident: formData.dateOfIncident,
+    dateOfReport: formData.dateOfReport,
+    lastEditedAt: formData.lastEditedAt,
+
+    // ---- meta ----
+    lastEditedBy: formData.lastEditedBy
+      ? encrypt(formData.lastEditedBy)
+      : undefined,
+
+    // ---- edit history ----
+    editHistory: formData.editHistory?.map((log) => ({
+      ...log,
+      editedBy: encrypt(log.editedBy),
+      oldValue:
+        typeof log.oldValue === "string"
+          ? encrypt(log.oldValue)
+          : log.oldValue,
+      newValue:
+        typeof log.newValue === "string"
+          ? encrypt(log.newValue)
+          : log.newValue,
+      timestamp: log.timestamp,
+    })),
   };
+
+  return removeUndefined(encrypted);
+}
+
+function removeUndefined<T extends object>(obj: T): T {
+  const result = {} as T
+
+  for (const key in obj) {
+    if (obj[key as keyof T] !== undefined) {
+      result[key as keyof T] = obj[key as keyof T]
+    }
+  }
+
+  return result
 }
 
 export function decryptFormData(formData: FormData): FormData {
   return {
-    incidentNo: formData.incidentNo,         
+    // ---- identifiers / numbers ----
+    incidentNo: formData.incidentNo,
+
+    // ---- decrypted strings ----
     unitName: decrypt(formData.unitName),
     irCreatedByUnit: decrypt(formData.irCreatedByUnit),
     type: decrypt(formData.type),
     serviceman: decrypt(formData.serviceman),
-    servicemanObject: formData.servicemanObject
-      ? decryptUser(formData.servicemanObject)        
-      : undefined,
-    dateOfIncident: formData.dateOfIncident,          
-    dateOfReport: formData.dateOfReport,
     time: decrypt(formData.time),
     location: decrypt(formData.location),
     description: decrypt(formData.description),
@@ -185,7 +226,37 @@ export function decryptFormData(formData: FormData): FormData {
     whatsapp9Doo: decrypt(formData.whatsapp9Doo),
     call9DivDoo: decrypt(formData.call9DivDoo),
     gsocVerbal: decrypt(formData.gsocVerbal),
-    asisReport: decrypt(formData.asisReport),
+    esisReport: decrypt(formData.esisReport),
     reportedBy: decrypt(formData.reportedBy),
+
+    // ---- nested object ----
+    servicemanObject: formData.servicemanObject
+      ? decryptUser(formData.servicemanObject)
+      : undefined,
+
+    // ---- dates (never encrypted) ----
+    dateOfIncident: formData.dateOfIncident,
+    dateOfReport: formData.dateOfReport,
+    lastEditedAt: formData.lastEditedAt,
+
+    // ---- meta ----
+    lastEditedBy: formData.lastEditedBy
+      ? decrypt(formData.lastEditedBy)
+      : undefined,
+
+    // ---- edit history ----
+    editHistory: formData.editHistory?.map((log: EditLog) => ({
+      ...log,
+      editedBy: decrypt(log.editedBy),
+      oldValue:
+        typeof log.oldValue === "string"
+          ? decrypt(log.oldValue)
+          : log.oldValue,
+      newValue:
+        typeof log.newValue === "string"
+          ? decrypt(log.newValue)
+          : log.newValue,
+      timestamp: log.timestamp,
+    })),
   };
 }

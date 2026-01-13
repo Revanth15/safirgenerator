@@ -1,5 +1,12 @@
 import { User } from "@/lib/interfaces";
-
+export interface EditLog {
+  timestamp: Date;
+  editedBy: string;
+  field: string;
+  oldValue: any;
+  newValue: any;
+  reason?: string; 
+}
 export interface FormData {
   id?: string;
   incidentNo: number
@@ -22,7 +29,11 @@ export interface FormData {
   whatsapp9Doo: string;
   call9DivDoo: string;
   gsocVerbal: string;
-  asisReport: string;
+  esisReport: string;
   reportedBy: string;
   createdAt?: Date | undefined
+  preview?: string
+  editHistory?: EditLog[];
+  lastEditedAt?: Date;
+  lastEditedBy?: string;
 }

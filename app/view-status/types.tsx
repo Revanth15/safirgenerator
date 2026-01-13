@@ -5,7 +5,7 @@ declare module "firebase/auth" {
   interface User {
     customClaims?: {
       status?: string
-      [key: string]: any
+      [key: string]: unknown
     }
   }
 }

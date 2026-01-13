@@ -74,16 +74,10 @@ a. ITI DOO: ${displayField(formData.itiDoo)}
 b. Whatsapp 9 DOO: ${displayField(formData.whatsapp9Doo)}
 c. Call 9 DIV DOO: ${displayField(formData.call9DivDoo)}
 d. GSOC verbal: ${displayField(formData.gsocVerbal)}
-e. ASIS Report: ${displayField(formData.asisReport)}
+e. ESIS Report: ${displayField(formData.esisReport)}
 
 10. Reported by:
-${formData.reportedBy
-  ? formData.reportedBy
-      .split(/,\s*/)
-      .filter(Boolean)
-      .join('\n')
-  : ''
-}
+${formData.reportedBy}
 `;
   }
 

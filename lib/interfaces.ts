@@ -26,7 +26,7 @@ export interface FormData {
   whatsapp9Doo: string
   call9DivDoo: string
   gsocVerbal: string
-  asisReport: string
+  esisReport: string
   reportedBy: string
 }
 

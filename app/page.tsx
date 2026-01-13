@@ -1,68 +1,67 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Search, Expand, Check } from "lucide-react";
+import { 
+  Search, 
+  Loader2, 
+  MapPin, 
+  FileText, 
+  Copy, 
+  Check, 
+  ShieldAlert, 
+  Calendar,
+  Settings 
+} from "lucide-react";
 import { toast } from "sonner";
-import Navbar from "@/components/Navbar";
 import { format } from "date-fns";
 import { FormData } from "@/types/form-data";
 
-// Extend FormData to include preview + id
+// --- Types ---
 interface IncidentResult extends FormData {
   id: string;
   preview: string;
 }
 
-async function searchIncidents(query: string): Promise<IncidentResult[]> {
-  if (query.length < 2) return [];
+// --- Helper Functions ---
+function generatePreview(item: FormData): string {
+  const date = item.dateOfIncident ? new Date(item.dateOfIncident) : null;
+  const day = date ? String(date.getDate()).padStart(2, "0") : "";
+  const month = date ? String(date.getMonth() + 1).padStart(2, "0") : "";
+  const year = date ? String(date.getFullYear()).slice(-2) : "";
+  const dateStr = date ? `${day}${month}${year}` : "";
+  const timeStr = item.time ? item.time.replace(":", "") + "hrs" : "";
 
-  const searchParams = {
-    unitId: "ITI",
-    filters: {},
-    page: 1,
-    pageSize: 20,
-    sortBy: "dateOfIncident",
-    sortOrder: "desc",
-  };
+  const followUp =
+    item.followUpAction === "Other" ? item.followUpActionOther : item.followUpAction;
 
-  try {
-    const response = await fetch("/api/get-incident-reports", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(searchParams),
-    });
+  const display = (val?: string) => (val === "No" ? "" : val || "");
 
-    if (!response.ok) throw new Error("API error");
-
-    const { data } = await response.json();
-
-    return (data ?? []).map((item: any): IncidentResult => {
-      const date = item.dateOfIncident ? new Date(item.dateOfIncident) : null;
-      const day = date ? String(date.getDate()).padStart(2, "0") : "";
-      const month = date ? String(date.getMonth() + 1).padStart(2, "0") : "";
-      const year = date ? String(date.getFullYear()).slice(-2) : "";
-      const dateStr = date ? `${day}${month}${year}` : "";
-      const timeStr = item.time ? item.time.replace(":", "") + "hrs" : "";
-
-      const followUp =
-        item.followUpAction === "Other" ? item.followUpActionOther : item.followUpAction;
-
-      const display = (val?: string) => (val === "No" ? "" : val || "");
-
-      return {
-        ...item,
-        id: item.id || item.irCreatedByUnit || "unknown",
-        preview: `*Incident No. ${item.incidentNo || "N/A"} from ${item.unitName || "Unknown"} on ${dateStr}*
+  return `*Incident No. ${item.incidentNo || "N/A"} from ${item.unitName || "Unknown"} on ${dateStr}*
 
 1. Type of Incident:
 ${item.type || ""}
 
 2. Serviceman Involved:
-${item.servicemanObject?.name || item.serviceman || "Unknown"}
+${item.servicemanObject?.nric}, ${item.servicemanObject?.rank} ${item.servicemanObject?.name}, ${item.servicemanObject?.pes}
 
 3. Date & Time of Incident:
 ${dateStr} / ${timeStr}
@@ -72,7 +71,6 @@ ${item.location || ""}
 
 5. Brief Description of the incident:
 ${item.description || ""}
-
 6. Updates:
 ${item.updates || ""}
 
@@ -86,175 +84,265 @@ a. ITI DOO: ${display(item.itiDoo)}
 b. Whatsapp 9 DOO: ${display(item.whatsapp9Doo)}
 c. Call 9 DIV DOO: ${display(item.call9DivDoo)}
 d. GSOC verbal: ${display(item.gsocVerbal)}
-e. ASIS Report: ${display(item.asisReport)}
+e. ESIS Report: ${display(item.esisReport)}
 
 10. Reported by:
-${item.reportedBy || ""}`,
-      };
+${item.reportedBy || ""}`;
+}
+
+async function fetchAllIncidents(): Promise<IncidentResult[]> {
+  const searchParams = {
+    unitId: "ITI",
+    filters: {},
+    page: 1,
+    pageSize: 100,
+    sortBy: "dateOfIncident",
+    sortOrder: "desc",
+  };
+
+  try {
+    const response = await fetch("/api/get-incident-reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(searchParams),
     });
+
+    if (!response.ok) throw new Error("API error");
+    const { data } = await response.json();
+
+    return (data ?? []).map((item: FormData): IncidentResult => ({
+      ...item,
+      id: item.id ?? "",
+      preview: generatePreview(item),
+    }));
   } catch (error) {
-    console.error("Search error:", error);
-    toast.error("Failed to search reports");
+    console.error("Fetch error:", error);
+    toast.error("Failed to load incident reports");
     return [];
   }
 }
 
-export default function Dashboard() {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<IncidentResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
+// --- Components ---
+
+function PreviewModal({ item }: { item: IncidentResult }) {
   const [copied, setCopied] = useState(false);
 
-  const handleSearch = async () => {
-    if (!query.trim()) {
-      setResults([]);
-      return;
-    }
-    setLoading(true);
-    const data = await searchIncidents(query);
-    setResults(data);
-    setLoading(false);
-  };
-
-  const toggleExpand = (id: string, preview: string) => {
-    setExpanded(expanded === id ? null : id);
-    if (expanded !== id) {
-      navigator.clipboard.writeText(preview);
-      setCopied(true);
-      toast.success("Copied to clipboard!");
-      setTimeout(() => setCopied(false), 2000);
-    }
+  const handleCopy = () => {
+    navigator.clipboard.writeText(item.preview);
+    setCopied(true);
+    toast.success("Copied to clipboard!");
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
+    <Dialog>
+      <DialogTrigger asChild>
+        {/* Added onClick handler here to trigger copy immediately 
+           when the modal opens.
+        */}
+        <Button 
+            variant="outline" 
+            className="flex-1 border-primary/20 hover:bg-primary/5"
+            onClick={handleCopy}
+        >
+          <FileText className="h-4 w-4 mr-2 text-primary" />
+          Preview
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+        <DialogHeader>
+          <div className="flex items-start justify-between mr-8">
+            <div>
+              <DialogTitle className="text-xl">Incident Report Preview</DialogTitle>
+              <DialogDescription>
+                Formatted text copied to clipboard.
+              </DialogDescription>
+            </div>
+            <Button
+              size="sm"
+              variant={copied ? "default" : "secondary"}
+              onClick={handleCopy}
+              className="shrink-0 transition-all"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-4 w-4 mr-2" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4 mr-2" />
+                  Copy Text
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogHeader>
+        
+        {/* Scrollable Content Area */}
+        <div className="flex-1 overflow-y-auto bg-muted/50 p-4 rounded-md border mt-2">
+          <pre className="font-mono text-sm whitespace-pre-wrap text-foreground/80 leading-relaxed">
+            {item.preview}
+          </pre>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function Dashboard() {
+  const [query, setQuery] = useState("");
+  const [allIncidents, setAllIncidents] = useState<IncidentResult[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadIncidents = async () => {
+      setLoading(true);
+      const data = await fetchAllIncidents();
+      setAllIncidents(data);
+      setLoading(false);
+    };
+    loadIncidents();
+  }, []);
+
+  const filteredResults = useMemo(() => {
+    if (!query.trim()) return allIncidents;
+    const searchTerm = query.toLowerCase();
+
+    return allIncidents.filter((item) => {
+      const servicemanName = (item.servicemanObject?.name || item.serviceman || "").toLowerCase();
+      const description = (item.description || "").toLowerCase();
+      const type = (item.type || "").toLowerCase();
+      const location = (item.location || "").toLowerCase();
+      const incidentNo = String(item.incidentNo || "").toLowerCase();
+      const unitName = (item.unitName || "").toLowerCase();
+
+      return (
+        servicemanName.includes(searchTerm) ||
+        description.includes(searchTerm) ||
+        type.includes(searchTerm) ||
+        location.includes(searchTerm) ||
+        incidentNo.includes(searchTerm) ||
+        unitName.includes(searchTerm)
+      );
+    });
+  }, [allIncidents, query]);
+
+  return (
     <>
+      {/* Search Section */}
+      <section className="py-6 bg-gradient-to-b from-muted/50 to-background">
+        <div className="max-w-5xl mx-auto px-4 text-center">
+          <h1 className="text-3xl font-bold tracking-tight mb-6">Incident Dashboard</h1>
+          <div className="relative max-w-2xl mx-auto shadow-sm">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              placeholder="Search by serviceman, type, location, or incident ID..."
+              className="pl-12 pr-4 h-14 text-base rounded-xl border-muted-foreground/20 focus-visible:ring-offset-2"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              disabled={loading}
+            />
+          </div>
+          
+          {!loading && (
+            <p className="mt-4 text-sm text-muted-foreground font-medium">
+              {query 
+                ? `Found ${filteredResults.length} matches` 
+                : `Viewing all ${allIncidents.length} reports`}
+            </p>
+          )}
+        </div>
+      </section>
 
-      {/* Search Section*/}
-<section className="py-2 bg-muted/0">
-  <div className="max-w-5xl mx-auto px-4 text-center">
-    <div className="flex gap-4 max-w-2xl mx-auto">
-      <div className="relative flex-1">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-        <Input
-          placeholder="Search by serviceman or description..."
-          className="pl-12 pr-4 py-6 text-base font-medium border-2 rounded-lg focus:ring-2 focus:ring-primary"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-        />
-      </div>
-      <Button 
-        onClick={handleSearch} 
-        disabled={loading}
-        className="px-8 py-6.5 text-base font-medium rounded-lg shadow-sm hover:shadow transition-shadow"
-      >
-        <Search className="h-5 w-5 mr-2" />
-        {loading ? "Searching..." : "Search"}
-      </Button>
-    </div>
-  </div>
-</section>
+      {/* Results Section */}
+      <section className="py-8 bg-muted/10 min-h-screen">
+        <div className="max-w-[1400px] mx-auto px-4 md:px-8">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-24">
+              <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
+              <p className="text-lg text-muted-foreground">Retrieving records...</p>
+            </div>
+          ) : filteredResults.length === 0 ? (
+            <div className="text-center py-24 border-2 border-dashed rounded-xl">
+              <h2 className="text-xl font-semibold text-muted-foreground">No matching reports found</h2>
+              <p className="text-sm text-muted-foreground mt-2">Try adjusting your search criteria</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredResults.map((item) => (
+                <Card key={item.id} className="flex flex-col h-full hover:shadow-md transition-all duration-200 border-muted-foreground/10">
+                  <CardHeader className="pb-3">
+                    <div className="flex justify-between items-start gap-4">
+                      <div>
+                        <CardTitle className="text-xl font-bold leading-tight">
+                        {item.servicemanObject?.rank} {item.servicemanObject?.name}
+                        </CardTitle>
+                        <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground">
+                            <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-foreground/70">
+                                #{item.incidentNo || "N/A"}
+                            </span>
+                            <span>•</span>
+                            <span className="uppercase tracking-wide">{item.unitName}</span>
+                        </div>
+                      </div>
+                      
+                      {/* Date Badge */}
+                      <Badge variant="outline" className="shrink-0 flex items-center gap-1.5 py-1.5 pl-2 pr-3 bg-background">
+                        <Calendar className="h-3.5 w-3.5 opacity-70" />
+                        <span className="text-sm font-medium">
+                             {item.dateOfIncident
+                            ? format(new Date(item.dateOfIncident), "dd MMM yy")
+                            : "No Date"}
+                        </span>
+                      </Badge>
+                    </div>
+                  </CardHeader>
 
-  {/* Results */}
-  <section className="py-9">
-   <div className="max-w-7xl mx-auto px-4">
- {results.length === 0 && query ? (
-  <div className="text-center py-20">
-      <h2 className="text-2xl font-semibold text-muted-foreground mb-2">
-         NO RESULT FOUND
-   </h2>
-    <p className="text-muted-foreground">
-     </p>
-      </div>
-  ) : results.length > 0 ? (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      {results.map((item) => (
-        <Card key={item.id} className="group hover:shadow-lg transition-shadow">
-           <CardHeader>
-       <CardTitle className="flex justify-between items-start">
-              <span className="text-lg">
-                 {item.servicemanObject?.name || item.serviceman || "Unknown"}
-             </span>
-               <Badge variant="secondary"
-               className="px-2 py-6 text-xs flex items-center justify-center min-w-[60px] h-6"
-                      >
-               {item.dateOfIncident
-                  ? format(item.dateOfIncident, "dd MMM yyyy")
-                   : "No Date"}
-               </Badge>
-            </CardTitle>
-            <CardDescription className="line-clamp-3">
-              {item.description || "No description"}
-            </CardDescription>
-           </CardHeader>
-          <CardContent className="space-y-2">
+                  <CardContent className="flex-1 pb-3">
+                    {/* Metadata Row */}
+                    <div className="flex flex-wrap gap-3 mb-4 text-xs font-medium text-muted-foreground">
+                        <div className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1 rounded-md">
+                            <ShieldAlert className="h-3.5 w-3.5 text-orange-600" />
+                            {item.type || "Unspecified"}
+                        </div>
+                        <div className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1 rounded-md">
+                            <MapPin className="h-3.5 w-3.5 text-blue-600" />
+                            {item.location || "No Location"}
+                        </div>
+                    </div>
 
-         {/* Manage IR Button */}
-             <Button
-               variant="default"
-                size="sm"
-               className="w-full text-m font-medium flex items-center justify-center gap-1 bg-gray-950 hover:bg-gray-700 text-white"
-               onClick={() => {
-                console.log("Manage IR:", item.id);
-                alert(`Editing IR: ${item.incidentNo || item.id}`);
-               }}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                  />
-               </svg>
-                Manage IR
-              </Button>
+                    {/* Description */}
+                    <div className="relative">
+                        <CardDescription className="text-sm leading-relaxed text-foreground/80 line-clamp-4">
+                        {item.description || "No description provided."}
+                        </CardDescription>
+                    </div>
+                  </CardContent>
 
-              {/* Expand Preview Button */}
-              <Button
-                variant="default"
-                size="sm"
-                className="w-full bg-gray-950 hover:bg-gray-700 text-white"
-                onClick={() => toggleExpand(item.id, item.preview)}
-              >
-                {expanded === item.id ? (
-                  <>
-                    <Expand className="h-4 w-4 mr-2 rotate-180" />
-                    Collapse
-                   </>
-                ) : (
-                  <>
-                    <Expand className="h-4 w-4 mr-2" />
-                     Expand Preview
-                  </>
-                )}
-                {copied && expanded === item.id && (
-                   <Check className="h-4 w-4 ml-2 text-green-500" />
-                 )}
-               </Button>
+                  <CardFooter className="pt-3 border-t bg-muted/5 grid grid-cols-2 gap-3">
+                    {/* Preview Modal (Handles Auto-Copy) */}
+                    <PreviewModal item={item} />
 
-              {/* Expanded Preview */}
-              {expanded === item.id && (
-                <div className="mt-4 p-4 bg-muted rounded-md border text-sm">
-                  <pre className="font-mono whitespace-pre-wrap text-muted-foreground">
-                    {item.preview}
-                  </pre>
-                 </div>
-               )}
-            </CardContent>
-          </Card>
-        ))}
-       </div>
-    ) : null}
-   </div>
-    </section>
+                    {/* Manage IR Button */}
+                    <Button
+                      variant="default"
+                      className="flex-1 shadow-sm bg-gray-900 hover:bg-gray-800 text-white px-2"
+                      onClick={() => {
+                        const editUrl = `/view-ir?unitId=${encodeURIComponent(item.irCreatedByUnit || "ITI")}&reportId=${encodeURIComponent(item.id)}&edit=true`;
+                        window.location.href = editUrl;
+                      }}
+                    >
+                      <Settings className="h-4 w-4 mr-2" />
+                      Manage IR
+                    </Button>
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
     </>
   );
 }
