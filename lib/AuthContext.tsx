@@ -21,10 +21,10 @@ interface ComdsData {
   role: "comd" | "admin";
   status: "pending" | "approved" | "rejected" | "new" | "none";
   requestedAt?: Date;
-  displayName?: string;   // ← ADD
-  rank?: string;          // ← ADD
-  phone?: string;         // ← ADD
-  unit?: string;          // ← ADD
+  displayName?: string;   
+  rank?: string;          
+  phone?: string;         
+  unit?: string;          
 } 
 
 interface AuthContextType {

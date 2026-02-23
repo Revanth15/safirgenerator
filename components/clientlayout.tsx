@@ -21,7 +21,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       <main
         className={
           showNavbar
-            ? "container mx-auto max-w-5xl p-4 pt-8"
+            ? "container mx-auto max-w-7xl p-4 pt-8"
             : "min-h-screen"
         }
       >

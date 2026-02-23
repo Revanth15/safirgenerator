@@ -29,11 +29,14 @@ import {
   Check, 
   ShieldAlert, 
   Calendar,
-  Settings 
+  Settings, 
+  CopyPlus
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { FormData } from "@/types/form-data";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/AuthContext";
 
 // --- Types ---
 interface IncidentResult extends FormData {
@@ -61,7 +64,7 @@ function generatePreview(item: FormData): string {
 ${item.type || ""}
 
 2. Serviceman Involved:
-${item.servicemanObject?.nric}, ${item.servicemanObject?.rank} ${item.servicemanObject?.name}, ${item.servicemanObject?.pes}
+${item.servicemanObject?.nric}, ${item.servicemanObject?.rank} ${item.servicemanObject?.name}, PES ${item.servicemanObject?.pes}
 
 3. Date & Time of Incident:
 ${dateStr} / ${timeStr}
@@ -137,9 +140,6 @@ function PreviewModal({ item }: { item: IncidentResult }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        {/* Added onClick handler here to trigger copy immediately 
-           when the modal opens.
-        */}
         <Button 
             variant="outline" 
             className="flex-1 border-primary/20 hover:bg-primary/5"
@@ -191,11 +191,15 @@ function PreviewModal({ item }: { item: IncidentResult }) {
 }
 
 export default function Dashboard() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [allIncidents, setAllIncidents] = useState<IncidentResult[]>([]);
   const [loading, setLoading] = useState(true);
+  const { user, loading: isAuthLoading } = useAuth();
 
   useEffect(() => {
+    if (isAuthLoading || !user) return; 
+    
     const loadIncidents = async () => {
       setLoading(true);
       const data = await fetchAllIncidents();
@@ -203,7 +207,14 @@ export default function Dashboard() {
       setLoading(false);
     };
     loadIncidents();
-  }, []);
+  }, [user, isAuthLoading]);
+
+  useEffect(() => {
+    if (!isAuthLoading && !user) {
+      toast.error("Please log in to access the dashboard.");
+      router.push("/login"); 
+    }
+  }, [user, isAuthLoading, router]);
 
   const filteredResults = useMemo(() => {
     if (!query.trim()) return allIncidents;
@@ -227,6 +238,16 @@ export default function Dashboard() {
       );
     });
   }, [allIncidents, query]);
+
+  if (isAuthLoading || !user) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-muted/10 pb-20">
+        <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
+        <h2 className="text-xl font-semibold tracking-tight text-foreground">Verifying access...</h2>
+        <p className="text-sm text-muted-foreground mt-2">Redirecting you securely.</p>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -320,9 +341,23 @@ export default function Dashboard() {
                     </div>
                   </CardContent>
 
-                  <CardFooter className="pt-3 border-t bg-muted/5 grid grid-cols-2 gap-3">
+                  <CardFooter className="pt-3 border-t bg-muted/5 grid grid-cols-3 gap-3">
                     {/* Preview Modal (Handles Auto-Copy) */}
                     <PreviewModal item={item} />
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 shadow-sm px-2 bg-background hover:bg-muted"
+                      onClick={() => {
+                        const dupId = encodeURIComponent(item.id);
+                        const dupUnit = encodeURIComponent(item.irCreatedByUnit || "ITI");
+                        router.push(`/incident-report?duplicateId=${dupId}&duplicateUnitId=${dupUnit}`);
+                      }}
+                    >
+                      <CopyPlus className="h-4 w-4 mr-1.5 text-muted-foreground" />
+                      Duplicate
+                    </Button>
 
                     {/* Manage IR Button */}
                     <Button
@@ -334,7 +369,7 @@ export default function Dashboard() {
                       }}
                     >
                       <Settings className="h-4 w-4 mr-2" />
-                      Manage IR
+                      Manage
                     </Button>
                   </CardFooter>
                 </Card>

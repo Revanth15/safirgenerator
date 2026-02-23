@@ -54,7 +54,6 @@ const dropdownOptions = {
   ],
 };
 
-// --- NEW INTERNAL COMPONENT ---
 function IncidentReportForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -64,9 +63,14 @@ function IncidentReportForm() {
   const editUnitId = searchParams.get("unitId");
   const editReportId = searchParams.get("reportId");
 
+  const duplicateId = searchParams.get("duplicateId");
+  const duplicateUnitId = searchParams.get("duplicateUnitId");
+
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
-  const [loadingReport, setLoadingReport] = useState(isEditMode);
+
+  // Set initial loading state to true if we are editing OR duplicating
+  const [loadingReport, setLoadingReport] = useState(isEditMode || !!duplicateId);
   const [loading, setLoading] = useState(false);
   
   const [formData, setFormData] = useState<FormData>({
@@ -96,16 +100,52 @@ function IncidentReportForm() {
   useEffect(() => {
     if (isEditMode && editUnitId && editReportId) {
       fetchExistingReport();
-    } else if (!isEditMode) {
+    } else if (duplicateId && duplicateUnitId) {
+      fetchDuplicatedReport();
+    } else {
       fetchLastIncidentNo();
     }
-  }, [isEditMode, editUnitId, editReportId]);
+  }, [isEditMode, editUnitId, editReportId, duplicateId, duplicateUnitId]);
 
   useEffect(() => {
     if (comds?.units?.length) {
       fetchUsersForUnits(comds.units);
     }
   }, [comds?.units]);
+
+  const fetchDuplicatedReport = async () => {
+    try {
+      setLoadingReport(true);
+      // 1. Fetch the old report data
+      const response = await fetch(
+        `/api/edit-incident-report?unitId=${duplicateUnitId}&reportId=${duplicateId}`
+      );
+      if (!response.ok) throw new Error("Failed to fetch report for duplication");
+      const { data } = await response.json();
+
+      // 2. Fetch the latest incident number for the new draft
+      const resNo = await fetch("/api/incident-reports");
+      const dataNo = await resNo.json();
+      const newIncidentNo = dataNo.lastIncidentNo + 1;
+
+      // 3. Merge data: keep old details, but strip ID, set new incidentNo, and reset report date to today
+      const duplicatedReport: FormData = {
+        ...data,
+        id: undefined, // Crucial: Remove the ID so the DB treats it as a new entry
+        incidentNo: newIncidentNo, 
+        dateOfIncident: data.dateOfIncident ? new Date(data.dateOfIncident) : undefined,
+        dateOfReport: new Date(), 
+      };
+
+      setFormData(duplicatedReport);
+      toast.success("Data copied! Ready for a new report.");
+    } catch (error) {
+      console.error("Error fetching duplicated report:", error);
+      toast.error("Failed to load data for duplication.");
+    } finally {
+      setLoadingReport(false);
+    }
+  };
 
   const fetchExistingReport = async () => {
     try {
@@ -175,7 +215,7 @@ function IncidentReportForm() {
         return;
       }
 
-      const optionalFields = ["followUpActionOther", "nokInformed", "hhqGsoc", "itiDoo", "whatsapp9Doo", "call9DivDoo", "gsocVerbal", "esisReport"];
+      const optionalFields = ["id", "followUpActionOther", "nokInformed", "hhqGsoc", "itiDoo", "whatsapp9Doo", "call9DivDoo", "gsocVerbal", "esisReport"];
       for (const key in formData) {
         const value = formData[key as keyof FormData];
         if (!optionalFields.includes(key) && (value === "" || value === undefined || value === null)) {

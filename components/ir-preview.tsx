@@ -37,7 +37,7 @@ export default function IRPreview({ formData, users }: IRPreviewProps) {
     const incidentNoText = `Incident No. ${formData.incidentNo} from ${formData.unitName} on ${formatDateObj(formData.dateOfReport)}`
 
     const serviceman = selectedUser
-      ? `${selectedUser.nric}, ${selectedUser.rank} ${selectedUser.name}, ${selectedUser.pes}`
+      ? `${selectedUser.nric}, ${selectedUser.rank} ${selectedUser.name}, PES ${selectedUser.pes}`
       : ""
 
     const followUpAction = formData.followUpAction === "Other" ? formData.followUpActionOther : formData.followUpAction
