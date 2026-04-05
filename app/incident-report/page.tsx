@@ -43,7 +43,7 @@ type IRPreviewFormData = Omit<FormData, "date"> & { date: string };
 const dropdownOptions = {
   typeOfIncident: ["Training Related", "Non-Training Related"],
   followUpActions: [
-    "Unit will continue to monitor and provide timely updates on the situation.",
+    "Unit will continue to monitor and update accordingly.",
     "This serves as the final update.",
     "NIL",
     "Other",
@@ -229,7 +229,7 @@ function IncidentReportForm() {
         ...formData,
         serviceman: selectedUser.id,
         servicemanObject: selectedUser,
-        unitName: selectedUser.unit,
+        // irCreatedByUnit: selectedUser.unit,
       };
 
       const endpoint = isEditMode ? "/api/edit-incident-report" : "/api/incident-reports";
