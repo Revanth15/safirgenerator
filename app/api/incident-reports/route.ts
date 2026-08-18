@@ -2,7 +2,12 @@ import { NextResponse } from "next/server"
 import { encryptFormData } from "@/lib/encryption"
 import { authorizationErrorResponse, requireItiSession } from "@/lib/server-auth"
 import { fetchUsersFromGoogleSheet } from "@/lib/google-sheets-users"
-import { createFirestoreDocument, queryFirestoreCollection } from "@/lib/firestore-rest"
+import {
+  createIncidentReportWithNextNumber,
+  deleteFirestoreDocument,
+  getCurrentIncidentNumber,
+  getFirestoreDocument,
+} from "@/lib/firestore-rest"
 
 const ITI_UNIT = "ITI"
 
@@ -21,12 +26,12 @@ export async function POST(request: Request) {
       irCreatedByUnit: ITI_UNIT,
     });
 
-    await createFirestoreDocument("incident_reports/ITI/reports", {
+    const created = await createIncidentReportWithNextNumber({
       ...encryptedReport,
       createdAt: new Date(),
     }, session.token);
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, ...created });
   } catch (error) {
     const authResponse = authorizationErrorResponse(error)
     if (authResponse) return authResponse
@@ -41,11 +46,7 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   try {
     const session = await requireItiSession(request)
-    const reports = await queryFirestoreCollection("incident_reports/ITI/reports", session.token, {
-      orderBy: { field: "createdAt", direction: "DESCENDING" },
-      limit: 1,
-    });
-    const lastIncidentNo = reports.length ? Number(reports[0].incidentNo) || 0 : 0
+    const lastIncidentNo = await getCurrentIncidentNumber(session.token)
 
     return NextResponse.json({ lastIncidentNo })
   } catch (error) {
@@ -53,5 +54,25 @@ export async function GET(request: Request) {
     if (authResponse) return authResponse
     console.error("Error fetching incident reports:", error)
     return NextResponse.json({ lastIncidentNo: 0 })
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const session = await requireItiSession(request)
+    const reportId = new URL(request.url).searchParams.get("reportId")?.trim()
+    if (!reportId || !/^[A-Za-z0-9_-]+$/.test(reportId)) {
+      return NextResponse.json({ error: "A valid reportId is required" }, { status: 400 })
+    }
+    const path = `incident_reports/${ITI_UNIT}/reports/${reportId}`
+    const report = await getFirestoreDocument(path, session.token)
+    if (!report) return NextResponse.json({ error: "Report not found" }, { status: 404 })
+    await deleteFirestoreDocument(path, session.token)
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    const authResponse = authorizationErrorResponse(error)
+    if (authResponse) return authResponse
+    console.error("Error deleting incident report:", error)
+    return NextResponse.json({ error: "Failed to delete report" }, { status: 500 })
   }
 }
