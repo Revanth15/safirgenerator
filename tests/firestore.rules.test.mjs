@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 
 let environment;
 
@@ -23,6 +23,7 @@ before(async () => {
       setDoc(doc(db, "comds/non-iti"), { role: "comd", status: "approved", units: ["BMTC SCH 2"] }),
       setDoc(doc(db, "comds/pending"), { role: "comd", status: "pending", units: ["ITI"] }),
       setDoc(doc(db, "comds/new-user"), { role: "comd", status: "new", units: [] }),
+      setDoc(doc(db, "incident_report_counters/ITI"), { current: 0 }),
       setDoc(doc(db, "incident_reports/BMTC SCH 2/reports/legacy-1"), { incidentNo: 1 }),
     ]);
   });
@@ -33,8 +34,23 @@ after(async () => environment?.cleanup());
 test("approved ITI users can create and read ITI reports", async () => {
   const db = environment.authenticatedContext("iti-user").firestore();
   const report = doc(db, "incident_reports/ITI/reports/report-1");
-  await assertSucceeds(setDoc(report, { incidentNo: 1 }));
+  const batch = writeBatch(db);
+  batch.update(doc(db, "incident_report_counters/ITI"), { current: 1 });
+  batch.set(report, { incidentNo: 1 });
+  await assertSucceeds(batch.commit());
   await assertSucceeds(getDoc(report));
+});
+
+test("approved ITI users can delete reports but not the sequence counter", async () => {
+  const db = environment.authenticatedContext("iti-user").firestore();
+  await assertSucceeds(deleteDoc(doc(db, "incident_reports/ITI/reports/report-1")));
+  await assertFails(deleteDoc(doc(db, "incident_report_counters/ITI")));
+});
+
+test("the incident counter can only advance by one", async () => {
+  const db = environment.authenticatedContext("iti-user").firestore();
+  await assertFails(updateDoc(doc(db, "incident_report_counters/ITI"), { current: 10 }));
+  await assertSucceeds(updateDoc(doc(db, "incident_report_counters/ITI"), { current: 2 }));
 });
 
 test("non-ITI, pending and signed-out users cannot access ITI reports", async () => {

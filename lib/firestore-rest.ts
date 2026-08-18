@@ -136,6 +136,10 @@ export async function updateFirestoreDocument(
   return decodeDocument(document);
 }
 
+export async function deleteFirestoreDocument(path: string, token: string) {
+  await firestoreFetch(`/${path}`, token, { method: "DELETE" });
+}
+
 export interface FirestoreQueryOptions {
   orderBy?: { field: string; direction: "ASCENDING" | "DESCENDING" };
   limit?: number;
@@ -183,4 +187,75 @@ export async function queryFirestoreCollection(
   }) as Array<{ document?: FirestoreDocument }>;
 
   return response.flatMap((result) => result.document ? [decodeDocument(result.document)] : []);
+}
+
+export async function getCurrentIncidentNumber(token: string) {
+  const counter = await getFirestoreDocument("incident_report_counters/ITI", token);
+  if (counter) return Number(counter.current) || 0;
+  const reports = await queryFirestoreCollection("incident_reports/ITI/reports", token, {
+    orderBy: { field: "incidentNo", direction: "DESCENDING" },
+    limit: 1,
+  });
+  return reports.length ? Number(reports[0].incidentNo) || 0 : 0;
+}
+
+export async function createIncidentReportWithNextNumber(
+  report: Record<string, unknown>,
+  token: string,
+) {
+  const initialNumber = await getCurrentIncidentNumber(token);
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const transactionResponse = await firestoreFetch(":beginTransaction", token, {
+      method: "POST",
+      body: JSON.stringify({ options: { readWrite: {} } }),
+    }) as { transaction: string };
+    const transaction = transactionResponse.transaction;
+    let counterDocument: FirestoreDocument | null = null;
+    try {
+      counterDocument = await firestoreFetch(
+        `/incident_report_counters/ITI?transaction=${encodeURIComponent(transaction)}`,
+        token,
+      ) as FirestoreDocument;
+    } catch (error) {
+      if (!(error instanceof FirestoreRestError && error.status === 404)) throw error;
+    }
+
+    const current = counterDocument
+      ? Number(decodeFirestoreFields(counterDocument.fields ?? {}).current) || 0
+      : initialNumber;
+    const next = current + 1;
+    const reportId = crypto.randomUUID();
+    const writes = [
+      {
+        update: {
+          name: `${baseUrl}/incident_report_counters/ITI`,
+          fields: encodeFirestoreFields({ current: next }),
+        },
+        currentDocument: counterDocument?.updateTime
+          ? { updateTime: counterDocument.updateTime }
+          : { exists: false },
+      },
+      {
+        update: {
+          name: `${baseUrl}/incident_reports/ITI/reports/${reportId}`,
+          fields: encodeFirestoreFields({ ...report, incidentNo: next }),
+        },
+        currentDocument: { exists: false },
+      },
+    ];
+
+    try {
+      await firestoreFetch(":commit", token, {
+        method: "POST",
+        body: JSON.stringify({ writes, transaction }),
+      });
+      return { id: reportId, incidentNo: next };
+    } catch (error) {
+      if (error instanceof FirestoreRestError && [409, 412].includes(error.status)) continue;
+      throw error;
+    }
+  }
+
+  throw new Error("Could not allocate a unique incident number; please retry");
 }

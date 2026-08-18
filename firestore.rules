@@ -51,7 +51,22 @@ service cloud.firestore {
     }
 
     match /incident_reports/ITI/reports/{reportId} {
-      allow read, create, update: if approvedIti();
+      allow read, update, delete: if approvedIti();
+      allow create: if approvedIti()
+        && request.resource.data.incidentNo
+          == getAfter(/databases/$(database)/documents/incident_report_counters/ITI).data.current;
+    }
+
+    match /incident_report_counters/ITI {
+      allow read: if approvedIti();
+      allow create: if approvedIti()
+        && request.resource.data.keys().hasOnly(["current"])
+        && request.resource.data.current is int
+        && request.resource.data.current > 0;
+      allow update: if approvedIti()
+        && request.resource.data.keys().hasOnly(["current"])
+        && request.resource.data.current is int
+        && request.resource.data.current == resource.data.current + 1;
       allow delete: if false;
     }
 

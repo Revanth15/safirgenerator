@@ -15,6 +15,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -29,8 +30,9 @@ import {
   Check, 
   ShieldAlert, 
   Calendar,
-  Settings, 
-  CopyPlus
+  Settings,
+  CopyPlus,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -198,6 +200,8 @@ export default function Dashboard() {
   const [query, setQuery] = useState("");
   const [allIncidents, setAllIncidents] = useState<IncidentResult[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reportToDelete, setReportToDelete] = useState<IncidentResult | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const { user, loading: isAuthLoading } = useAuth();
 
   useEffect(() => {
@@ -241,6 +245,26 @@ export default function Dashboard() {
       );
     });
   }, [allIncidents, query]);
+
+  const handleDeleteReport = async () => {
+    if (!reportToDelete) return;
+    setDeletingId(reportToDelete.id);
+    try {
+      const response = await authenticatedFetch(
+        `/api/incident-reports?reportId=${encodeURIComponent(reportToDelete.id)}`,
+        { method: "DELETE" },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "Failed to delete report");
+      setAllIncidents((reports) => reports.filter((report) => report.id !== reportToDelete.id));
+      setReportToDelete(null);
+      toast.success(`Incident #${reportToDelete.incidentNo} deleted`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to delete report");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   if (isAuthLoading || !user) {
     return (
@@ -311,15 +335,31 @@ export default function Dashboard() {
                         </div>
                       </div>
                       
-                      {/* Date Badge */}
-                      <Badge variant="outline" className="shrink-0 flex items-center gap-1.5 py-1.5 pl-2 pr-3 bg-background">
-                        <Calendar className="h-3.5 w-3.5 opacity-70" />
-                        <span className="text-sm font-medium">
-                             {item.dateOfIncident
-                            ? format(new Date(item.dateOfIncident), "dd MMM yy")
-                            : "No Date"}
-                        </span>
-                      </Badge>
+                      <div className="shrink-0 flex items-center gap-2">
+                        {/* Date Badge */}
+                        <Badge variant="outline" className="flex items-center gap-1.5 py-1.5 pl-2 pr-3 bg-background">
+                          <Calendar className="h-3.5 w-3.5 opacity-70" />
+                          <span className="text-sm font-medium">
+                              {item.dateOfIncident
+                              ? format(new Date(item.dateOfIncident), "dd MMM yy")
+                              : "No Date"}
+                          </span>
+                        </Badge>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="h-8 w-8 shrink-0 border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                          aria-label={`Delete incident ${item.incidentNo}`}
+                          title="Delete report"
+                          disabled={deletingId === item.id}
+                          onClick={() => setReportToDelete(item)}
+                        >
+                          {deletingId === item.id
+                            ? <Loader2 className="h-4 w-4 animate-spin" />
+                            : <Trash2 className="h-4 w-4" />}
+                        </Button>
+                      </div>
                     </div>
                   </CardHeader>
 
@@ -380,6 +420,44 @@ export default function Dashboard() {
           )}
         </div>
       </section>
+
+      <Dialog
+        open={Boolean(reportToDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deletingId) setReportToDelete(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete incident report?</DialogTitle>
+            <DialogDescription>
+              This will permanently delete incident #{reportToDelete?.incidentNo} for{" "}
+              {reportToDelete?.servicemanObject
+                ? `${reportToDelete.servicemanObject.rank} ${reportToDelete.servicemanObject.name}`
+                : "the selected serviceman"}. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={Boolean(deletingId)}
+              onClick={() => setReportToDelete(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={Boolean(deletingId)}
+              onClick={handleDeleteReport}
+            >
+              {deletingId && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Delete permanently
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
