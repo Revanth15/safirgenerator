@@ -37,6 +37,7 @@ import { ServicemanCombobox } from "@/components/select-serviceman-combobox";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AVAILABLE_UNITS } from "@/lib/units";
+import { loadSignatures, Signature } from "@/lib/signatures";
 
 type IRPreviewFormData = Omit<FormData, "date"> & { date: string };
 
@@ -54,6 +55,18 @@ const dropdownOptions = {
   ],
 };
 
+const INCIDENT_LOCATIONS = [
+  "Changi General Hospital (CGH) A&E",
+  "Khoo Teck Puat hospital (KTPH) A&E",
+  "National University Hospital (NUH) A&E",
+  "Ng Teng Fong General Hospital (NTFGH) A&E",
+  "Seng Kang General Hospital A&E (SKH)",
+  "Singapore General Hospital (SGH) A&E",
+  "Tan Tock Seng Hospital (TTSH) A&E",
+  "Jurong Camp Medical Centre (JCMC)",
+  "Pasir Laba Camp Medical Centre (PLCMC)",
+] as const;
+
 function IncidentReportForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -68,10 +81,13 @@ function IncidentReportForm() {
 
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
+  const [signatures, setSignatures] = useState<Signature[]>([]);
+  const [reportedByOption, setReportedByOption] = useState("");
 
   // Set initial loading state to true if we are editing OR duplicating
   const [loadingReport, setLoadingReport] = useState(isEditMode || !!duplicateId);
   const [loading, setLoading] = useState(false);
+  const [locationOption, setLocationOption] = useState("");
   
   const [formData, setFormData] = useState<FormData>({
     incidentNo: 1,
@@ -113,6 +129,33 @@ function IncidentReportForm() {
     }
   }, [comds?.units]);
 
+  useEffect(() => {
+    if (!user) return;
+
+    let cancelled = false;
+    loadSignatures(user.uid)
+      .then((savedSignatures) => {
+        if (!cancelled) setSignatures(savedSignatures);
+      })
+      .catch((error) => {
+        console.error("Error fetching signatures:", error);
+        if (!cancelled) toast.error("Failed to load signatures from Firebase");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!reportedByOption && formData.reportedBy) {
+      const matchingSignature = signatures.find(
+        (signature) => signature.content === formData.reportedBy
+      );
+      setReportedByOption(matchingSignature?.id ?? "Others");
+    }
+  }, [formData.reportedBy, reportedByOption, signatures]);
+
   const fetchDuplicatedReport = async () => {
     try {
       setLoadingReport(true);
@@ -138,6 +181,13 @@ function IncidentReportForm() {
       };
 
       setFormData(duplicatedReport);
+      setLocationOption(
+        INCIDENT_LOCATIONS.includes(duplicatedReport.location as typeof INCIDENT_LOCATIONS[number])
+          ? duplicatedReport.location
+          : duplicatedReport.location
+            ? "Others"
+            : ""
+      );
       toast.success("Data copied! Ready for a new report.");
     } catch (error) {
       console.error("Error fetching duplicated report:", error);
@@ -164,6 +214,13 @@ function IncidentReportForm() {
 
       formattedReport.irCreatedByUnit = editUnitId ?? "";
       setFormData(formattedReport);
+      setLocationOption(
+        INCIDENT_LOCATIONS.includes(formattedReport.location as typeof INCIDENT_LOCATIONS[number])
+          ? formattedReport.location
+          : formattedReport.location
+            ? "Others"
+            : ""
+      );
       toast.success("Report loaded successfully");
     } catch (error) {
       console.error("Error fetching report:", error);
@@ -370,7 +427,30 @@ function IncidentReportForm() {
 
               <div className="space-y-2">
                 <Label>Location of Incident *</Label>
-                <Input value={formData.location} onChange={(e) => updateField("location", e.target.value)} />
+                <Select
+                  value={locationOption}
+                  onValueChange={(value) => {
+                    setLocationOption(value);
+                    updateField("location", value === "Others" ? "" : value);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a location" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {INCIDENT_LOCATIONS.map((location) => (
+                      <SelectItem key={location} value={location}>{location}</SelectItem>
+                    ))}
+                    <SelectItem value="Others">Others</SelectItem>
+                  </SelectContent>
+                </Select>
+                {locationOption === "Others" && (
+                  <Input
+                    value={formData.location}
+                    onChange={(e) => updateField("location", e.target.value)}
+                    placeholder="Enter a custom location"
+                  />
+                )}
               </div>
 
               <div className="space-y-2">
@@ -409,7 +489,44 @@ function IncidentReportForm() {
 
               <div className="space-y-2">
                 <Label>Reported By *</Label>
-                <Textarea value={formData.reportedBy} onChange={(e) => updateField("reportedBy", e.target.value)} rows={3} />
+                <Select
+                  value={reportedByOption}
+                  onValueChange={(value) => {
+                    setReportedByOption(value);
+                    if (value === "Others") {
+                      updateField("reportedBy", "");
+                      return;
+                    }
+
+                    const signature = signatures.find((item) => item.id === value);
+                    updateField("reportedBy", signature?.content ?? "");
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a signature" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {signatures.map((signature) => (
+                      <SelectItem key={signature.id} value={signature.id}>
+                        {signature.name}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="Others">Others</SelectItem>
+                  </SelectContent>
+                </Select>
+                {reportedByOption && reportedByOption !== "Others" && formData.reportedBy && (
+                  <div className="rounded-md border bg-muted/50 p-3 text-sm whitespace-pre-wrap">
+                    {formData.reportedBy}
+                  </div>
+                )}
+                {reportedByOption === "Others" && (
+                  <Textarea
+                    value={formData.reportedBy}
+                    onChange={(e) => updateField("reportedBy", e.target.value)}
+                    placeholder="Enter a custom signature"
+                    rows={4}
+                  />
+                )}
               </div>
 
               <Button onClick={handleSubmit} disabled={loading} className="w-full">

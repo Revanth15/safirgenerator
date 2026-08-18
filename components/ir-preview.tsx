@@ -34,15 +34,14 @@ export default function IRPreview({ formData, users }: IRPreviewProps) {
   const selectedUser = users.find((u) => u.id === formData.serviceman)
 
   const generateFormattedText = () => {
-    const incidentNoText = `Incident No. ${formData.incidentNo} from ${formData.unitName} on ${formatDateObj(formData.dateOfReport)}`
+    const formattedIncidentNo = String(formData.incidentNo).padStart(2, "0")
+    const incidentNoText = `Incident No. ${formattedIncidentNo} from ${formData.unitName} on ${formatDateObj(formData.dateOfReport)}`
 
     const serviceman = selectedUser
       ? `${selectedUser.nric}, ${selectedUser.rank} ${selectedUser.name}, PES ${selectedUser.pes}`
       : ""
 
     const followUpAction = formData.followUpAction === "Other" ? formData.followUpActionOther : formData.followUpAction
-
-const incidentDate = formatDateObj(formData.dateOfIncident);
 
     return `*${incidentNoText}*
 
@@ -53,7 +52,7 @@ ${formData.type || ""}
 ${serviceman}
 
 3. Date & Time of Incident:
-${formatDateObj(formData.dateOfIncident)} / ${formatTime(formData.time)}
+${formatDateObj(formData.dateOfIncident)}/ ${formatTime(formData.time)}
 
 4. Location of Incident:
 ${formData.location || ""}
