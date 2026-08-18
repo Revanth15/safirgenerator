@@ -52,13 +52,16 @@ function generatePreview(item: FormData): string {
   const year = date ? String(date.getFullYear()).slice(-2) : "";
   const dateStr = date ? `${day}${month}${year}` : "";
   const timeStr = item.time ? item.time.replace(":", "") + "hrs" : "";
+  const incidentNo = item.incidentNo
+    ? String(item.incidentNo).padStart(2, "0")
+    : "N/A";
 
   const followUp =
     item.followUpAction === "Other" ? item.followUpActionOther : item.followUpAction;
 
   const display = (val?: string) => (val === "No" ? "" : val || "");
 
-  return `*Incident No. ${item.incidentNo || "N/A"} from ${item.unitName || "Unknown"} on ${dateStr}*
+  return `*Incident No. ${incidentNo} from ${item.unitName || "Unknown"} on ${dateStr}*
 
 1. Type of Incident:
 ${item.type || ""}
@@ -67,7 +70,7 @@ ${item.type || ""}
 ${item.servicemanObject?.nric}, ${item.servicemanObject?.rank} ${item.servicemanObject?.name}, PES ${item.servicemanObject?.pes}
 
 3. Date & Time of Incident:
-${dateStr} / ${timeStr}
+${dateStr}/ ${timeStr}
 
 4. Location of Incident:
 ${item.location || ""}

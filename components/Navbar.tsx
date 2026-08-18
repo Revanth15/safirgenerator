@@ -95,6 +95,18 @@ export default function Navbar() {
           </ul>
         </NavigationMenuContent>
       </NavigationMenuItem>
+
+      {/* Signatures Dropdown */}
+      <NavigationMenuItem>
+        <NavigationMenuTrigger>Signatures</NavigationMenuTrigger>
+        <NavigationMenuContent>
+          <ul className="grid w-[220px] gap-3 p-4">
+            <ListItem href="/manage-signatures" title="Manage Signatures">
+              Create, edit, and delete report signatures
+            </ListItem>
+          </ul>
+        </NavigationMenuContent>
+      </NavigationMenuItem>
     </NavigationMenuList>
   </NavigationMenu>
 </nav>
@@ -191,6 +203,9 @@ export default function Navbar() {
                <DropdownMenuItem asChild>
                  <Link href="/manage-users">Manage Users</Link>
                </DropdownMenuItem>
+               <DropdownMenuItem asChild>
+                 <Link href="/manage-signatures">Manage Signatures</Link>
+               </DropdownMenuItem>
                <DropdownMenuItem
                  className="text-destructive"
                  onSelect={(e) => {
@@ -222,6 +237,9 @@ export default function Navbar() {
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/manage-users">Manage Users</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/manage-signatures">Manage Signatures</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="text-destructive"
