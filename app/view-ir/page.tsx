@@ -6,16 +6,15 @@ import { useSearchParams, useRouter } from "next/navigation";
 function RedirectHandler() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const unitId = searchParams.get("unitId");
   const reportId = searchParams.get("reportId");
 
   useEffect(() => {
-    if (unitId && reportId) {
-      router.push(`/incident-report?edit=true&unitId=${unitId}&reportId=${reportId}`);
+    if (reportId) {
+      router.push(`/incident-report?edit=true&reportId=${reportId}`);
     } else {
       router.push("/");
     }
-  }, [unitId, reportId, router]);
+  }, [reportId, router]);
 
   return null;
 }

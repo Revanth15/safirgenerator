@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -36,8 +35,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { ServicemanCombobox } from "@/components/select-serviceman-combobox";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
-import { AVAILABLE_UNITS } from "@/lib/units";
 import { loadSignatures, Signature } from "@/lib/signatures";
+import { authenticatedFetch } from "@/lib/authenticated-fetch";
 
 type IRPreviewFormData = Omit<FormData, "date"> & { date: string };
 
@@ -73,14 +72,11 @@ function IncidentReportForm() {
   const { comds, user } = useAuth();
 
   const isEditMode = searchParams.get("edit") === "true";
-  const editUnitId = searchParams.get("unitId");
   const editReportId = searchParams.get("reportId");
 
   const duplicateId = searchParams.get("duplicateId");
-  const duplicateUnitId = searchParams.get("duplicateUnitId");
 
   const [users, setUsers] = useState<User[]>([]);
-  const [loadingUsers, setLoadingUsers] = useState(true);
   const [signatures, setSignatures] = useState<Signature[]>([]);
   const [reportedByOption, setReportedByOption] = useState("");
 
@@ -92,7 +88,7 @@ function IncidentReportForm() {
   const [formData, setFormData] = useState<FormData>({
     incidentNo: 1,
     unitName: "OPFOR",
-    irCreatedByUnit: "",
+    irCreatedByUnit: "ITI",
     type: "",
     serviceman: "",
     dateOfReport: new Date(),
@@ -114,20 +110,22 @@ function IncidentReportForm() {
   });
 
   useEffect(() => {
-    if (isEditMode && editUnitId && editReportId) {
+    if (isEditMode && editReportId) {
       fetchExistingReport();
-    } else if (duplicateId && duplicateUnitId) {
+    } else if (duplicateId) {
       fetchDuplicatedReport();
     } else {
       fetchLastIncidentNo();
     }
-  }, [isEditMode, editUnitId, editReportId, duplicateId, duplicateUnitId]);
+  // These loaders intentionally run only when the URL mode changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode, editReportId, duplicateId]);
 
   useEffect(() => {
-    if (comds?.units?.length) {
-      fetchUsersForUnits(comds.units);
+    if (comds?.status === "approved" && comds.units.includes("ITI")) {
+      fetchUsers();
     }
-  }, [comds?.units]);
+  }, [comds]);
 
   useEffect(() => {
     if (!user) return;
@@ -160,14 +158,14 @@ function IncidentReportForm() {
     try {
       setLoadingReport(true);
       // 1. Fetch the old report data
-      const response = await fetch(
-        `/api/edit-incident-report?unitId=${duplicateUnitId}&reportId=${duplicateId}`
+      const response = await authenticatedFetch(
+        `/api/edit-incident-report?reportId=${duplicateId}`
       );
       if (!response.ok) throw new Error("Failed to fetch report for duplication");
       const { data } = await response.json();
 
       // 2. Fetch the latest incident number for the new draft
-      const resNo = await fetch("/api/incident-reports");
+      const resNo = await authenticatedFetch("/api/incident-reports");
       const dataNo = await resNo.json();
       const newIncidentNo = dataNo.lastIncidentNo + 1;
 
@@ -200,8 +198,8 @@ function IncidentReportForm() {
   const fetchExistingReport = async () => {
     try {
       setLoadingReport(true);
-      const response = await fetch(
-        `/api/edit-incident-report?unitId=${editUnitId}&reportId=${editReportId}`
+      const response = await authenticatedFetch(
+        `/api/edit-incident-report?reportId=${editReportId}`
       );
       if (!response.ok) throw new Error("Failed to fetch report");
       const { data } = await response.json();
@@ -212,7 +210,7 @@ function IncidentReportForm() {
         dateOfReport: data.dateOfReport ? new Date(data.dateOfReport) : undefined,
       };
 
-      formattedReport.irCreatedByUnit = editUnitId ?? "";
+      formattedReport.irCreatedByUnit = "ITI";
       setFormData(formattedReport);
       setLocationOption(
         INCIDENT_LOCATIONS.includes(formattedReport.location as typeof INCIDENT_LOCATIONS[number])
@@ -230,27 +228,23 @@ function IncidentReportForm() {
     }
   };
 
-  async function fetchUsersForUnits(units: string[]) {
+  async function fetchUsers() {
     try {
-      setLoadingUsers(true);
-      let allUsers: User[] = [];
-      for (const unit of units) {
-        const res = await fetch(`/api/users?unit=${encodeURIComponent(unit)}`);
-        if (!res.ok) continue;
-        const data = await res.json();
-        allUsers = allUsers.concat(data.users || []);
-      }
-      setUsers(allUsers);
+      const res = await authenticatedFetch("/api/users");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Personnel data is unavailable");
+      setUsers(data.users || []);
     } catch (err) {
       console.error(err);
+      setUsers([]);
+      toast.error(err instanceof Error ? err.message : "Personnel data is unavailable");
     } finally {
-      setLoadingUsers(false);
     }
   }
 
   const fetchLastIncidentNo = async () => {
     try {
-      const res = await fetch("/api/incident-reports");
+      const res = await authenticatedFetch("/api/incident-reports");
       const data = await res.json();
       updateField("incidentNo", data.lastIncidentNo + 1);
     } catch (error) {
@@ -284,6 +278,7 @@ function IncidentReportForm() {
 
       const report: FormData = {
         ...formData,
+        irCreatedByUnit: "ITI",
         serviceman: selectedUser.id,
         servicemanObject: selectedUser,
         // irCreatedByUnit: selectedUser.unit,
@@ -291,10 +286,10 @@ function IncidentReportForm() {
 
       const endpoint = isEditMode ? "/api/edit-incident-report" : "/api/incident-reports";
       const body = isEditMode 
-        ? { unitId: editUnitId, reportId: editReportId, updatedData: report, editedBy: user?.email ?? "unknown" }
+        ? { reportId: editReportId, updatedData: report }
         : report;
 
-      const response = await fetch(endpoint, {
+      const response = await authenticatedFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -304,7 +299,8 @@ function IncidentReportForm() {
         toast.success(isEditMode ? "Report updated" : "Report created");
         router.push("/");
       } else {
-        throw new Error("Failed to save report");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.error || "Failed to save report");
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Error");
@@ -337,23 +333,6 @@ function IncidentReportForm() {
             </h1>
           </div>
 
-          <div className="w-64 space-y-2">
-            <Label>Creating IR Under?</Label>
-            <Select
-              value={formData.irCreatedByUnit}
-              onValueChange={(v) => updateField("irCreatedByUnit", v)}
-              disabled={isEditMode}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select Your Unit" />
-              </SelectTrigger>
-              <SelectContent>
-                {AVAILABLE_UNITS.map((opt) => (
-                  <SelectItem key={opt} value={opt}>{opt}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">

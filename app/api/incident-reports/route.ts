@@ -1,59 +1,56 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/firebase"
-import { collection, addDoc, getDocs, query, orderBy, limit } from "firebase/firestore"
-import { encrypt, encryptFormData } from "@/lib/encryption"
+import { encryptFormData } from "@/lib/encryption"
+import { authorizationErrorResponse, requireItiSession } from "@/lib/server-auth"
+import { fetchUsersFromGoogleSheet } from "@/lib/google-sheets-users"
+import { createFirestoreDocument, queryFirestoreCollection } from "@/lib/firestore-rest"
+
+const ITI_UNIT = "ITI"
 
 export async function POST(request: Request) {
   try {
+    const session = await requireItiSession(request)
     const report = await request.json();
-
-    const { irCreatedByUnit, ...reportData } = report;
-
-    console.log(irCreatedByUnit)
-    console.log(reportData)
-
-    if (!irCreatedByUnit) {
-      return NextResponse.json(
-        { error: "unitId is required" },
-        { status: 400 }
-      );
+    const personnel = await fetchUsersFromGoogleSheet();
+    const selectedUser = personnel.find((person) => person.id === report.serviceman);
+    if (!selectedUser) {
+      return NextResponse.json({ error: "Selected serviceman is not in the ITI personnel sheet" }, { status: 400 });
     }
+    const encryptedReport = encryptFormData({
+      ...report,
+      servicemanObject: selectedUser,
+      irCreatedByUnit: ITI_UNIT,
+    });
 
-    const encryptedReport = encryptFormData(reportData);
-
-    // Reference: incident_reports/{unit name}/reports
-    const unitReportsCollection = collection(
-      db,
-      "incident_reports",
-      irCreatedByUnit,
-      "reports"
-    );
-
-    await addDoc(unitReportsCollection, {
+    await createFirestoreDocument("incident_reports/ITI/reports", {
       ...encryptedReport,
       createdAt: new Date(),
-    });
+    }, session.token);
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const authResponse = authorizationErrorResponse(error)
+    if (authResponse) return authResponse
     console.error("Error creating incident report:", error);
     return NextResponse.json(
-      { error: "Failed to create report" },
-      { status: 500 }
+      { error: "Personnel data is unavailable; the report was not created" },
+      { status: 503 }
     );
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const reportsCollection = collection(db, "incident_reports")
-    const q = query(reportsCollection, orderBy("createdAt", "desc"), limit(1))
-    const snapshot = await getDocs(q)
-
-    const lastIncidentNo = snapshot.empty ? 0 : Number.parseInt(snapshot.docs[0].data().incidentNo.split(" ")[0])
+    const session = await requireItiSession(request)
+    const reports = await queryFirestoreCollection("incident_reports/ITI/reports", session.token, {
+      orderBy: { field: "createdAt", direction: "DESCENDING" },
+      limit: 1,
+    });
+    const lastIncidentNo = reports.length ? Number(reports[0].incidentNo) || 0 : 0
 
     return NextResponse.json({ lastIncidentNo })
   } catch (error) {
+    const authResponse = authorizationErrorResponse(error)
+    if (authResponse) return authResponse
     console.error("Error fetching incident reports:", error)
     return NextResponse.json({ lastIncidentNo: 0 })
   }
