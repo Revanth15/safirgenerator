@@ -20,7 +20,12 @@ export function useRequireAdmin() {
       const snap = await getDoc(doc(db, "comds", user.uid));
       const data = snap.data();
 
-      if (!snap.exists() || data?.role !== "admin") {
+      if (
+        !snap.exists() ||
+        data?.role !== "admin" ||
+        data?.status !== "approved" ||
+        !data?.units?.includes("ITI")
+      ) {
         router.push("/unauthorized");
         return;
       }

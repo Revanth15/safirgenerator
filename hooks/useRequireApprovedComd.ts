@@ -20,8 +20,8 @@ export function useRequireApprovedComd() {
       const snap = await getDoc(doc(db, "comds", user.uid));
       const data = snap.data();
 
-      if (!snap.exists() || data?.status !== "approved") {
-        router.push("/request-access");
+      if (!snap.exists() || data?.status !== "approved" || !data?.units?.includes("ITI")) {
+        router.push("/unauthorized");
         return;
       }
 

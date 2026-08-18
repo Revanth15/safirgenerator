@@ -1,29 +1,37 @@
 // app/api/edit-incident-report/route.ts
 import { NextResponse } from "next/server";
-import { db } from "@/lib/firebase";
-import { doc, DocumentData, getDoc, UpdateData, updateDoc } from "firebase/firestore";
 import { encryptFormData, decryptFormData } from "@/lib/encryption";
 import { FormData, EditLog } from "@/types/form-data";
+import { authorizationErrorResponse, requireItiSession } from "@/lib/server-auth";
+import { fetchUsersFromGoogleSheet } from "@/lib/google-sheets-users";
+import { getFirestoreDocument, updateFirestoreDocument } from "@/lib/firestore-rest";
+
+const ITI_UNIT = "ITI";
 
 export async function POST(request: Request) {
   try {
+    const session = await requireItiSession(request);
     const body = await request.json();
-    const { unitId, reportId, updatedData, editedBy } = body;
+    const { reportId, updatedData } = body;
 
-    if (!unitId || !reportId || !updatedData) {
+    if (!reportId || !updatedData) {
       return NextResponse.json(
-        { error: "unitId, reportId, and updatedData are required" },
+        { error: "reportId and updatedData are required" },
         { status: 400 }
       );
     }
+    const personnel = await fetchUsersFromGoogleSheet();
+    const selectedUser = personnel.find((person) => person.id === updatedData.serviceman);
+    if (!selectedUser) {
+      return NextResponse.json({ error: "Selected serviceman is not in the ITI personnel sheet" }, { status: 400 });
+    }
+    updatedData.servicemanObject = selectedUser;
 
-    // Reference to the specific document
-    const reportRef = doc(db, "incident_reports", unitId, "reports", reportId);
-
-    // Get current document
-    const docSnap = await getDoc(reportRef);
-
-    if (!docSnap.exists()) {
+    const storedReport = await getFirestoreDocument(
+      `incident_reports/${ITI_UNIT}/reports/${reportId}`,
+      session.token,
+    );
+    if (!storedReport) {
       return NextResponse.json(
         { error: "Report not found" },
         { status: 404 }
@@ -31,7 +39,8 @@ export async function POST(request: Request) {
     }
 
     // Decrypt current data
-    const currentData = decryptFormData(docSnap.data() as FormData);
+    const { id: storedId, ...storedData } = storedReport;
+    const currentData = decryptFormData(storedData as unknown as FormData);
 
     // Get existing edit history or initialize empty array
     const existingEditHistory: EditLog[] = currentData.editHistory || [];
@@ -73,7 +82,7 @@ export async function POST(request: Request) {
       if (JSON.stringify(oldValueForComparison) !== JSON.stringify(newValueForComparison)) {
         newEditLogs.push({
           timestamp,
-          editedBy: editedBy || "Unknown",
+          editedBy: session.email,
           field: key,
           oldValue: oldValueForComparison,
           newValue: newValueForComparison,
@@ -97,9 +106,10 @@ export async function POST(request: Request) {
     const updatedReport = {
       ...currentData,
       ...updatedData,
+      irCreatedByUnit: ITI_UNIT,
       editHistory: updatedEditHistory,
       lastEditedAt: timestamp,
-      lastEditedBy: editedBy || "Unknown",
+      lastEditedBy: session.email,
     };
 
     console.log("Edit logs being saved:", newEditLogs);
@@ -108,10 +118,11 @@ export async function POST(request: Request) {
     // Encrypt and save
     console.log(updatedReport)
     const encryptedReport = encryptFormData(updatedReport);
-    await updateDoc(
-        reportRef,
-        encryptedReport as unknown as UpdateData<DocumentData>
-      )
+    await updateFirestoreDocument(
+      `incident_reports/${ITI_UNIT}/reports/${storedId}`,
+      encryptedReport as unknown as Record<string, unknown>,
+      session.token,
+    );
 
     return NextResponse.json({
       success: true,
@@ -119,6 +130,8 @@ export async function POST(request: Request) {
       totalEdits: updatedEditHistory.length,
     });
   } catch (error) {
+    const authResponse = authorizationErrorResponse(error);
+    if (authResponse) return authResponse;
     console.error("Error updating incident report:", error);
     return NextResponse.json(
       {
@@ -133,28 +146,30 @@ export async function POST(request: Request) {
 // GET single report for editing
 export async function GET(request: Request) {
   try {
+    const session = await requireItiSession(request);
     const { searchParams } = new URL(request.url);
-    const unitId = searchParams.get("unitId");
     const reportId = searchParams.get("reportId");
 
-    if (!unitId || !reportId) {
+    if (!reportId) {
       return NextResponse.json(
-        { error: "unitId and reportId are required" },
+        { error: "reportId is required" },
         { status: 400 }
       );
     }
 
-    const reportRef = doc(db, "incident_reports", unitId, "reports", reportId);
-    const docSnap = await getDoc(reportRef);
-
-    if (!docSnap.exists()) {
+    const storedReport = await getFirestoreDocument(
+      `incident_reports/${ITI_UNIT}/reports/${reportId}`,
+      session.token,
+    );
+    if (!storedReport) {
       return NextResponse.json(
         { error: "Report not found" },
         { status: 404 }
       );
     }
 
-    const decryptedData = decryptFormData(docSnap.data() as FormData);
+    const { id: storedId, ...storedData } = storedReport;
+    const decryptedData = decryptFormData(storedData as unknown as FormData);
 
     // Convert Firestore Timestamps to Date objects for editHistory
     if (decryptedData.editHistory && Array.isArray(decryptedData.editHistory)) {
@@ -167,11 +182,13 @@ export async function GET(request: Request) {
     return NextResponse.json({
       success: true,
       data: {
-        id: docSnap.id,
+        id: storedId,
         ...decryptedData,
       },
     });
   } catch (error) {
+    const authResponse = authorizationErrorResponse(error);
+    if (authResponse) return authResponse;
     console.error("Error fetching incident report:", error);
     return NextResponse.json(
       { error: "Failed to fetch report" },

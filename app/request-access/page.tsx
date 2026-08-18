@@ -6,8 +6,6 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { doc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { AVAILABLE_UNITS } from "@/lib/units";
-import { MultiSelect } from "@/components/multi-select";
 import { useRouter } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
@@ -15,32 +13,23 @@ export default function RequestAccessPage() {
   const router = useRouter();
   const { user, comds, refreshComds } = useAuth();
 
-  const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     // Redirect if approved
-    if (comds?.status === "approved") {
+    if (comds?.status === "approved" && comds.units.includes("ITI")) {
       router.push("/");
-    }
-
-    if (comds?.status === "rejected") {
-      setSelectedUnits(comds.units || []);
     }
   }, [comds, router]);
 
   if (!user) return null;
 
   const handleSubmit = async () => {
-    if (selectedUnits.length === 0) {
-      return toast.error("Please select at least one unit");
-    }
-
     setLoading(true);
     try {
       const ref = doc(db, "comds", user.uid);
       const payload = {
-        units: selectedUnits,
+        units: ["ITI"],
         status: "pending",
         requestedAt: new Date(),
       };
@@ -72,11 +61,6 @@ export default function RequestAccessPage() {
     }
   };
 
-  const unitOptions = AVAILABLE_UNITS.map((unit) => ({
-    label: unit,
-    value: unit,
-  }));
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
       <Card className="w-full max-w-md">
@@ -102,24 +86,15 @@ export default function RequestAccessPage() {
               <p className="text-destructive font-medium">
                 Your previous request was rejected.
               </p>
-              <p className="text-muted-foreground text-sm">
-                You can modify your selected units and resubmit.
-              </p>
+              <p className="text-muted-foreground text-sm">You may resubmit an ITI access request.</p>
             </div>
           )}
 
           {comds?.status !== "pending" && (
             <>
-              <MultiSelect
-                options={unitOptions}
-                onValueChange={setSelectedUnits}
-                className="mt-2 w-full"
-                defaultValue={selectedUnits}
-                placeholder="Select Unit(s)"
-                variant="inverted"
-                animation={2}
-                maxCount={99}
-              />
+              <p className="text-sm text-muted-foreground">
+                This request is for access to the ITI IR Generator.
+              </p>
 
               <Button
                 onClick={handleSubmit}

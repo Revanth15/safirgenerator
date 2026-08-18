@@ -3,8 +3,8 @@ export interface EditLog {
   timestamp: Date;
   editedBy: string;
   field: string;
-  oldValue: any;
-  newValue: any;
+  oldValue: unknown;
+  newValue: unknown;
   reason?: string; 
 }
 export interface FormData {

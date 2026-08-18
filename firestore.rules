@@ -1,0 +1,67 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownCommander() {
+      return get(/databases/$(database)/documents/comds/$(request.auth.uid)).data;
+    }
+
+    function approvedIti() {
+      return signedIn()
+        && ownCommander().status == "approved"
+        && "ITI" in ownCommander().units;
+    }
+
+    function itiAdmin() {
+      return approvedIti() && ownCommander().role == "admin";
+    }
+
+    match /comds/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || itiAdmin());
+      allow list: if itiAdmin();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.role == "comd"
+        && request.resource.data.status == "new"
+        && request.resource.data.units.size() == 0;
+
+      allow update: if itiAdmin() || (
+        signedIn()
+        && request.auth.uid == uid
+        && (
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["displayName", "rank", "phone", "unit", "signatures"])
+          || (
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(["units", "status", "requestedAt"])
+            && request.resource.data.status == "pending"
+            && request.resource.data.units.size() == 1
+            && request.resource.data.units[0] == "ITI"
+          )
+        )
+      );
+
+      allow delete: if itiAdmin();
+    }
+
+    match /incident_reports/ITI/reports/{reportId} {
+      allow read, create, update: if approvedIti();
+      allow delete: if false;
+    }
+
+    match /incident_reports/{legacyUnit}/reports/{reportId} {
+      allow read: if legacyUnit != "ITI" && itiAdmin();
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

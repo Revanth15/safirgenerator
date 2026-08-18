@@ -2,6 +2,43 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Server configuration
+
+The ITI-only deployment uses the original Firebase Web configuration plus a
+server-only Google Sheets API key:
+
+```text
+ENCRYPTION_KEY="e0643ff81119e613c1bec82333db7fe3ecc37ce54e1aabc219b66fed3750304f"
+# Encryption Key (Generate using: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+NEXT_PUBLIC_FIREBASE_APP_ID="1:594689405849:web:c5edc9f30af1b99c0d9908"
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="594689405849"
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="safirgenerator.firebasestorage.app"
+NEXT_PUBLIC_FIREBASE_PROJECT_ID="safirgenerator"
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="safirgenerator.firebaseapp.com"
+NEXT_PUBLIC_FIREBASE_API_KEY="AIzaSyBJ-CuWxu7nl78SHeTAfGuI5BDfvnOcw1M"
+GOOGLE_SHEETS_API_KEY=<>
+GOOGLE_SHEETS_SPREADSHEET_ID="1bu2hgyqID8XNuH7iCzR5dtb1JRzzl5KsclODcqrUogU"
+GOOGLE_SHEETS_RANK_NAME_RANGE=Personnel!A:B
+GOOGLE_SHEETS_NRIC_PES_RANGE=Personnel!G:H
+```
+
+The public `Personnel` sheet must have `Rank`, `Name`, `NRIC`, and `PES` in
+columns A, B, G, and H respectively. Keep `GOOGLE_SHEETS_API_KEY` server-only;
+never prefix it with `NEXT_PUBLIC_`. Deploy `firestore.rules` before deploying
+the application so Firebase applies the ITI access policy.
+
+Deploy the rules with:
+
+```bash
+npx firebase-tools deploy --only firestore:rules --project <your-firebase-project-id>
+```
+
+Rule tests require Java 11 or newer because the Firestore emulator runs on Java:
+
+```bash
+npm run test:rules
+```
+
 First, run the development server:
 
 ```bash

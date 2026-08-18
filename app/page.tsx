@@ -37,6 +37,7 @@ import { format } from "date-fns";
 import { FormData } from "@/types/form-data";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
+import { authenticatedFetch } from "@/lib/authenticated-fetch";
 
 // --- Types ---
 interface IncidentResult extends FormData {
@@ -98,7 +99,6 @@ ${item.reportedBy || ""}`;
 
 async function fetchAllIncidents(): Promise<IncidentResult[]> {
   const searchParams = {
-    unitId: "ITI",
     filters: {},
     page: 1,
     pageSize: 100,
@@ -107,7 +107,7 @@ async function fetchAllIncidents(): Promise<IncidentResult[]> {
   };
 
   try {
-    const response = await fetch("/api/get-incident-reports", {
+    const response = await authenticatedFetch("/api/get-incident-reports", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(searchParams),
@@ -354,8 +354,7 @@ export default function Dashboard() {
                       className="flex-1 shadow-sm px-2 bg-background hover:bg-muted"
                       onClick={() => {
                         const dupId = encodeURIComponent(item.id);
-                        const dupUnit = encodeURIComponent(item.irCreatedByUnit || "ITI");
-                        router.push(`/incident-report?duplicateId=${dupId}&duplicateUnitId=${dupUnit}`);
+                        router.push(`/incident-report?duplicateId=${dupId}`);
                       }}
                     >
                       <CopyPlus className="h-4 w-4 mr-1.5 text-muted-foreground" />
@@ -367,7 +366,7 @@ export default function Dashboard() {
                       variant="default"
                       className="flex-1 shadow-sm bg-gray-900 hover:bg-gray-800 text-white px-2"
                       onClick={() => {
-                        const editUrl = `/view-ir?unitId=${encodeURIComponent(item.irCreatedByUnit || "ITI")}&reportId=${encodeURIComponent(item.id)}&edit=true`;
+                        const editUrl = `/view-ir?reportId=${encodeURIComponent(item.id)}&edit=true`;
                         window.location.href = editUrl;
                       }}
                     >

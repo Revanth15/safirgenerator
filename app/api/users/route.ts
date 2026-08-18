@@ -1,102 +1,31 @@
-import { NextResponse } from "next/server"
-import { db } from "@/lib/firebase"
-import { collection, getDocs, setDoc, doc } from "firebase/firestore"
-import { encrypt, decrypt, hashValue } from "@/lib/encryption"
-import { ALL_UNITS, AVAILABLE_UNITS } from "@/lib/units"
-import { User } from "@/lib/interfaces"
+import { NextResponse } from "next/server";
+import { fetchUsersFromGoogleSheet } from "@/lib/google-sheets-users";
+import { authorizationErrorResponse, requireItiSession } from "@/lib/server-auth";
+
+export async function GET(request: Request) {
+  try {
+    await requireItiSession(request);
+    return NextResponse.json({ users: await fetchUsersFromGoogleSheet() });
+  } catch (error) {
+    const authResponse = authorizationErrorResponse(error);
+    if (authResponse) return authResponse;
+    console.error("Failed to load personnel from Google Sheets:", error);
+    return NextResponse.json(
+      { error: "Personnel data is temporarily unavailable" },
+      { status: 503 },
+    );
+  }
+}
 
 export async function POST(request: Request) {
   try {
-    console.log("[v1] POST /api/users")
-    const { users } = await request.json()
-
-    if (!Array.isArray(users) || users.length === 0) {
-      return NextResponse.json({ error: "Invalid users data" }, { status: 400 })
-    }
-
-    let successCount = 0
-
-    for (const user of users) {
-      const { rank, nric, name, pes, unit } = user
-
-      if (!rank || !nric || !name || !pes || !unit) {
-        console.warn("[v1] Skipping invalid user:", user)
-        continue
-      }
-
-      try {
-        const encrypted = {
-          rank: encrypt(rank),
-          nric: encrypt(nric),
-          name: encrypt(name),
-          pes: encrypt(pes),
-          unit: encrypt(unit),
-          createdAt: new Date(),
-        }
-
-        const nricHash = hashValue(nric)
-        const unitPath = unit.trim()
-
-        await setDoc(doc(db, "users", unitPath, "members", nricHash), encrypted)
-        successCount++
-        console.log(`[v1] Added ${name} to ${unitPath}`)
-      } catch (error) {
-        console.error(`[v1] Failed to add ${name}:`, error)
-      }
-    }
-
-    return NextResponse.json({ success: true, count: successCount })
-  } catch (error) {
-    console.error("[v1] POST error:", error)
+    await requireItiSession(request, { admin: true });
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Failed to add users" },
-      { status: 500 }
-    )
-  }
-}
-
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const unit = searchParams.get("unit")
-
-  try {
-    let users: User[] = []
-
-    if (!unit || unit === ALL_UNITS) {
-      const unitNames = AVAILABLE_UNITS
-      for (const unitName of unitNames) {
-        const unitUsers = await fetchUsersInUnit(unitName)
-        users.push(...unitUsers)
-      }
-    } else {
-      users = await fetchUsersInUnit(unit.trim())
-    }
-
-    return NextResponse.json({ users })
+      { error: "Personnel is read-only. Make changes in Google Sheets." },
+      { status: 405, headers: { Allow: "GET" } },
+    );
   } catch (error) {
-    console.error("GET users error:", error)
-    return NextResponse.json({ error: "Failed to fetch users" }, { status: 500 })
-  }
-}
-
-async function fetchUsersInUnit(unitName: string) {
-  try {
-    const unitCollection = collection(db, "users", unitName, "members")
-    const snapshot = await getDocs(unitCollection)
-
-    return snapshot.docs.map((doc) => {
-      const d = doc.data()
-      return {
-        id: doc.id,
-        rank: decrypt(d.rank),
-        nric: decrypt(d.nric),
-        name: decrypt(d.name),
-        pes: decrypt(d.pes),
-        unit: decrypt(d.unit),
-      }
-    })
-  } catch (error) {
-    console.warn(`Failed to fetch from unit ${unitName}:`, error)
-    return []
+    return authorizationErrorResponse(error) ??
+      NextResponse.json({ error: "Unable to authorize request" }, { status: 500 });
   }
 }
