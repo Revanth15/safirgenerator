@@ -33,7 +33,7 @@ Deploy the rules with:
 npx firebase-tools deploy --only firestore:rules --project <your-firebase-project-id>
 ```
 
-Rule tests require Java 11 or newer because the Firestore emulator runs on Java.:
+Rule tests require Java 11 or newer because the Firestore emulator runs on Java:
 
 ```bash
 npm run test:rules
